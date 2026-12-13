@@ -218,8 +218,6 @@ void Com::h_reqInit(const uint8_t *buffer, size_t size) {
     return;
   }
 
-  memset(lineBuffer, 0xFF, MAX_LINE_BUFFER_LEN);
-
   Err_t error = GlobalKnitter::initMachine(machineType);
   send_cnfInit(error);
 }
@@ -249,14 +247,15 @@ void Com::h_reqStart(const uint8_t *buffer, size_t size) {
   }
 
   GlobalBeeper::init(beeperEnabled);
-  memset(lineBuffer, 0xFF, MAX_LINE_BUFFER_LEN);
-
   // Note (August 2020): the return value of this function has changed.
   // Previously, it returned `true` for success and `false` for failure.
   // Now, it returns `0` for success and an informative error code otherwise.
   Err_t error =
       GlobalKnitter::startKnitting(startNeedle, stopNeedle,
                                    lineBuffer, continuousReportingEnabled);
+  if (error == ErrorCode::success) {
+    memset(lineBuffer, 0xFF, MAX_LINE_BUFFER_LEN);
+  }
   send_cnfStart(error);
 }
 
@@ -264,43 +263,27 @@ void Com::h_reqStart(const uint8_t *buffer, size_t size) {
  * \brief Handle `cnfLine` (configure line) command.
  * \param buffer A pointer to a data buffer.
  * \param size The number of bytes in the data buffer.
- *
- * \todo sl: Handle CRC-8 error?
- * \todo sl: Assert size? Handle error?
  */
 void Com::h_cnfLine(const uint8_t *buffer, size_t size) {
-  auto machineType = static_cast<uint8_t>(GlobalKnitter::getMachineType());
-  uint8_t lenLineBuffer = LINE_BUFFER_LEN[machineType];
-  if (size < lenLineBuffer + 5U) {
-    // message is too short
-    // TODO(sl): handle error?
-    // TODO(TP): send repeat request with error code?
+  const auto machine = static_cast<uint8_t>(GlobalKnitter::getMachineType());
+  if (machine >= NUM_MACHINES) {
+    return;
+  }
+  const size_t length = LINE_BUFFER_LEN[machine];
+  if (size != length + 5 || buffer[size - 1] != CRC8(buffer, size - 1)) {
+    GlobalKnitter::retryLine();
     return;
   }
 
-  uint8_t lineNumber = buffer[1];
-  /* uint8_t color = buffer[2];  */ // currently unused
-  uint8_t flags = buffer[3];
-
-  for (uint8_t i = 0U; i < lenLineBuffer; i++) {
-    // Values have to be inverted because of needle states
+  // Only a valid response to the outstanding request may change the row.
+  if (!GlobalKnitter::setNextLine(buffer[1])) {
+    return;
+  }
+  for (size_t i = 0; i < length; ++i) {
     lineBuffer[i] = ~buffer[i + 4];
   }
-
-  uint8_t crc8 = buffer[lenLineBuffer + 4];
-  // Calculate checksum of buffer contents
-  if (crc8 != CRC8(buffer, lenLineBuffer + 4)) {
-    // TODO(sl): handle checksum error?
-    // TODO(TP): send repeat request with error code?
-    return;
-  }
-
-  if (GlobalKnitter::setNextLine(lineNumber)) {
-    // Line was accepted
-    bool flagLastLine = bitRead(flags, 0U);
-    if (flagLastLine) {
-      GlobalKnitter::setLastLine();
-    }
+  if (bitRead(buffer[3], 0U)) {
+    GlobalKnitter::setLastLine();
   }
 }
 

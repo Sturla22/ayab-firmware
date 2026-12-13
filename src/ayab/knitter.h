@@ -49,6 +49,7 @@ public:
   virtual uint8_t getStartOffset(const Direction_t direction) = 0;
   virtual Machine_t getMachineType() = 0;
   virtual bool setNextLine(uint8_t lineNumber) = 0;
+  virtual void retryLine() = 0;
   virtual void setLastLine() = 0;
   virtual void setMachineType(Machine_t) = 0;
 };
@@ -84,6 +85,7 @@ public:
   static uint8_t getStartOffset(const Direction_t direction);
   static Machine_t getMachineType();
   static bool setNextLine(uint8_t lineNumber);
+  static void retryLine();
   static void setLastLine();
   static void setMachineType(Machine_t);
 };
@@ -104,6 +106,7 @@ public:
   uint8_t getStartOffset(const Direction_t direction) final;
   Machine_t getMachineType() final;
   bool setNextLine(uint8_t lineNumber) final;
+  void retryLine() final;
   void setLastLine() final;
   void setMachineType(Machine_t) final;
 
@@ -118,6 +121,19 @@ private:
   uint8_t m_stopNeedle;
   uint8_t *m_lineBuffer;
   bool m_continuousReportingEnabled;
+
+  // ISR signals a fresh encoder sample. Only the loop writes this snapshot.
+  void captureEncoder();
+  struct EncoderSample {
+    uint8_t position;
+    Direction_t direction;
+    Direction_t hall;
+    BeltShift_t belt;
+    Carriage_t carriage;
+  };
+  volatile EncoderSample m_pending;
+  volatile bool m_encoderChanged = false;
+  unsigned long m_requestedAt = 0;
 
   // current machine state
   uint8_t m_position;
@@ -140,7 +156,7 @@ private:
 
   // resulting needle data
   uint8_t m_solenoidToSet;
-  uint8_t m_pixelToSet;
+  int16_t m_pixelToSet;
 
 #if AYAB_TESTS
   // Note: ideally tests would only rely on the public interface.

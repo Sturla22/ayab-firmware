@@ -143,7 +143,7 @@ void Fsm::state_knit() const {
 void Fsm::state_test() const {
   GlobalKnitter::encodePosition();
   GlobalTester::loop();
-  if (m_nextState == OpState::init) {
+  if (m_nextState != OpState::test) {
     // quit test
     GlobalKnitter::init();
   }

@@ -155,6 +155,8 @@ void Tester::stopCmd() {
  * \brief Quit command handler.
  */
 void Tester::quitCmd() {
+  stopCmd();
+  m_machineType = Machine_t::NoMachine;
   detachInterrupt(digitalPinToInterrupt(ENC_PIN_A));
   detachInterrupt(digitalPinToInterrupt(ENC_PIN_B));
 

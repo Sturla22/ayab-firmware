@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 2.8.8)
+cmake_minimum_required(VERSION 3.18)
 project(arduino_mock_builder C CXX)
 include(ExternalProject)
 
@@ -6,6 +6,7 @@ ExternalProject_Add(arduino_mock
     GIT_REPOSITORY https://github.com/AllYarnsAreBeautiful/arduino-mock
     GIT_TAG bt-trx
     PREFIX ${CMAKE_CURRENT_BINARY_DIR}/arduino_mock
+    CMAKE_ARGS -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     INSTALL_COMMAND ""
     UPDATE_COMMAND ""
 )

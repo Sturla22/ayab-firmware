@@ -27,6 +27,9 @@
 #include <Arduino.h>
 
 #include "beeper.h"
+#ifdef __AVR__
+#include <util/atomic.h>
+#endif
 #include "com.h"
 #include "encoders.h"
 #include "fsm.h"
@@ -75,6 +78,9 @@ void Knitter::init() {
   m_firstRun = true;
   m_workedOnLine = false;
   m_lastHall = Direction_t::NoDirection;
+  m_encoderChanged = false;
+  m_direction = Direction_t::NoDirection;
+  m_beltShift = BeltShift_t::Unknown;
   m_position = 0U;
   m_carriage = Carriage_t::NoCarriage;
   m_hallActive = Direction_t::NoDirection;
@@ -108,11 +114,29 @@ void Knitter::setUpInterrupt() {
 void Knitter::isr() {
   // update machine state data
   GlobalEncoders::encA_interrupt();
-  m_position = GlobalEncoders::getPosition();
-  m_direction = GlobalEncoders::getDirection();
-  m_hallActive = GlobalEncoders::getHallActive();
-  m_beltShift = GlobalEncoders::getBeltShift();
-  m_carriage = GlobalEncoders::getCarriage();
+  m_pending.position = GlobalEncoders::getPosition();
+  m_pending.direction = GlobalEncoders::getDirection();
+  m_pending.hall = GlobalEncoders::getHallActive();
+  m_pending.belt = GlobalEncoders::getBeltShift();
+  m_pending.carriage = GlobalEncoders::getCarriage();
+  m_encoderChanged = true;
+}
+
+void Knitter::captureEncoder() {
+  if (!m_encoderChanged) {
+    return;
+  }
+#ifdef __AVR__
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+#endif
+  {
+    m_encoderChanged = false;
+    m_position = m_pending.position;
+    m_direction = m_pending.direction;
+    m_hallActive = m_pending.hall;
+    m_beltShift = m_pending.belt;
+    m_carriage = m_pending.carriage;
+  }
 }
 
 /*!
@@ -124,7 +148,7 @@ Err_t Knitter::initMachine(Machine_t machineType) {
   if (GlobalFsm::getState() != OpState::wait_for_machine) {
     return ErrorCode::wrong_machine_state;
   }
-  if (machineType == Machine_t::NoMachine) {
+  if (static_cast<uint8_t>(machineType) >= NUM_MACHINES) {
     return ErrorCode::no_machine_type;
   }
   m_machineType = machineType;
@@ -165,6 +189,10 @@ Err_t Knitter::startKnitting(uint8_t startNeedle,
   m_lineBuffer = pattern_start;
   m_continuousReportingEnabled = continuousReportingEnabled;
 
+  m_firstRun = true;
+  m_workedOnLine = false;
+  m_lastHall = Direction_t::NoDirection;
+  m_sOldPosition = 0U;
   // reset variables to start conditions
   m_currentLineNumber = UINT8_MAX; // because counter will
                                    // be incremented before request
@@ -185,6 +213,7 @@ Err_t Knitter::startKnitting(uint8_t startNeedle,
  * Used in hardware test procedure.
  */
 void Knitter::encodePosition() {
+  captureEncoder();
   if (m_sOldPosition != m_position) {
     // only act if there is an actual change of position
     // store current encoder position for next call of this function
@@ -199,6 +228,7 @@ void Knitter::encodePosition() {
  * \return `true` if ready to move from state `OpState::init` to `OpState::ready`, false otherwise.
  */
 bool Knitter::isReady() {
+  captureEncoder();
 #ifdef DBG_NOMACHINE
   // TODO(who?): check if debounce is needed
   bool state = digitalRead(DBG_BTN_PIN);
@@ -240,11 +270,14 @@ bool Knitter::isReady() {
  * \brief Function that is repeatedly called during state `OpState::knit`
  */
 void Knitter::knit() {
+  captureEncoder();
   if (m_firstRun) {
     m_firstRun = false;
     GlobalBeeper::finishedLine();
     ++m_currentLineNumber;
     reqLine(m_currentLineNumber);
+  } else if (m_lineRequested && millis() - m_requestedAt >= 500UL) {
+    retryLine();
   }
 
 #ifdef DBG_NOMACHINE
@@ -276,14 +309,13 @@ void Knitter::knit() {
     return;
   }
 
-  // Desktop software is setting flanking needles so we need to set
-  // these even outside of the working needles.
-  // find the right byte from the currentLine array,
-  // then read the appropriate Pixel(/Bit) for the current needle to set
-  uint8_t currentByte = m_pixelToSet >> 3;
-  bool pixelValue =
-      bitRead(m_lineBuffer[currentByte], m_pixelToSet & 0x07);
-  // write Pixel state to the appropriate needle
+  // Outside the physical bed there is no pattern bit. Leave the
+  // corresponding solenoid in the same state as an unselected needle.
+  bool pixelValue = true;
+  if (m_pixelToSet >= 0 &&
+      m_pixelToSet < NUM_NEEDLES[static_cast<uint8_t>(m_machineType)]) {
+    pixelValue = bitRead(m_lineBuffer[m_pixelToSet >> 3], m_pixelToSet & 7);
+  }
   GlobalSolenoids::setSolenoid(m_solenoidToSet, pixelValue);
 
   if ((m_pixelToSet >= m_startNeedle) && (m_pixelToSet <= m_stopNeedle)) {
@@ -381,7 +413,14 @@ void Knitter::setMachineType(Machine_t machineType) {
  */
 void Knitter::reqLine(uint8_t lineNumber) {
   GlobalCom::send_reqLine(lineNumber, ErrorCode::success);
+  m_requestedAt = millis();
   m_lineRequested = true;
+}
+
+void Knitter::retryLine() {
+  if (m_lineRequested) {
+    reqLine(m_currentLineNumber);
+  }
 }
 
 /*!
@@ -435,28 +474,14 @@ bool Knitter::calculatePixelAndSolenoid() {
     return false;
   }
 
-  // Unsigned 8-bit arithmetic computes modulo 256 — this is not
-  // appropriate when you have 12 solenoids, it causes pixel -1 to
-  // have more than 1 solenoid of difference from pixel 0.
-  // So instead we use a 16-bit int to compute the pixel, then
-  // convert it back to an unsigned 8-bit integer using a multiple
-  // of the number of solenoids as the modulus.
-  // We only handle the underflow case, because the machine with 12
-  // solenoids (KH270) has only 112 needles and can therefore never
-  // have positions that cause an 8-bit overflow.
-  int pixelToSet = (int)m_position - startOffset;
-
-  if (pixelToSet < 0) {
-    pixelToSet += Machine_t::Kh270 == m_machineType ? 252 : 256;
-  }
-
-  m_pixelToSet = pixelToSet;
-
-  if (!beltShift) {
-    m_solenoidToSet = (m_pixelToSet + bulkyOffset) % SOLENOIDS_NUM[static_cast<uint8_t>(m_machineType)];
-  } else {
-    m_solenoidToSet = (m_pixelToSet + HALF_SOLENOIDS_NUM[static_cast<uint8_t>(m_machineType)]) % SOLENOIDS_NUM[static_cast<uint8_t>(m_machineType)];
-  }
+  // Only the solenoid index is cyclic. Keep the pixel signed for the
+  // pattern lookup and end-of-line checks at both edges of the bed.
+  m_pixelToSet = static_cast<int16_t>(m_position) - startOffset;
+  const auto machine = static_cast<uint8_t>(m_machineType);
+  const int count = SOLENOIDS_NUM[machine];
+  const int shift = beltShift ? HALF_SOLENOIDS_NUM[machine] : bulkyOffset;
+  int index = (m_pixelToSet + shift) % count;
+  m_solenoidToSet = index < 0 ? index + count : index;
 
   // The 270 has 12 solenoids but they get shifted over 3 bits
   if (m_machineType == Machine_t::Kh270) {
@@ -473,8 +498,6 @@ void Knitter::stopKnitting() const {
   GlobalFsm::setState(OpState::init);
 
   GlobalSolenoids::setSolenoids(SOLENOIDS_BITMASK);
-  GlobalBeeper::finishedLine();
-
   // detaching ENC_PIN_A, Interrupt #0
   /* detachInterrupt(digitalPinToInterrupt(ENC_PIN_A)); */
 }

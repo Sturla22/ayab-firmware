@@ -75,7 +75,7 @@ protected:
     Mock::AllowLeak(testerMock);
 
     // start in state `OpState::init`
-    EXPECT_CALL(*arduinoMock, millis);
+    EXPECT_CALL(*arduinoMock, millis).Times(::testing::AtLeast(1));
     fsm->init();
     // expected_isr(NoDirection, NoDirection);
     // EXPECT_CALL(*arduinoMock, digitalWrite(LED_PIN_A, LOW));
@@ -272,10 +272,10 @@ TEST_F(FsmTest, test_dispatch_test) {
   expected_dispatch_test();
 
   // now quit test
-  fsm->setState(OpState::init);
+  fsm->setState(OpState::wait_for_machine);
   expect_knitter_init();
   expected_dispatch_test();
-  ASSERT_TRUE(fsm->getState() == OpState::init);
+  ASSERT_TRUE(fsm->getState() == OpState::wait_for_machine);
 
   // test expectations without destroying instance
   ASSERT_TRUE(Mock::VerifyAndClear(solenoidsMock));

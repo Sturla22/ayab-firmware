@@ -35,6 +35,7 @@ using ::testing::AtLeast;
 using ::testing::Mock;
 using ::testing::Return;
 
+extern Com *com;
 extern Beeper *beeper;
 extern Tester *tester;
 
@@ -58,6 +59,7 @@ protected:
     Mock::AllowLeak(fsmMock);
     Mock::AllowLeak(knitterMock);
 
+    com->init();
     beeper->init(true);
   }
 
@@ -84,8 +86,6 @@ protected:
   }
 
   void expect_write(bool once) {
-    return;
-    //TODO: FIXME: Mock PocketSerial, so this works again.
     if (once) {
       EXPECT_CALL(*serialMock, write(_, _));
       EXPECT_CALL(*serialMock, write(SLIP::END));

@@ -64,6 +64,7 @@ protected:
 
   void TearDown() override {
     releaseArduinoMock();
+    ASSERT_TRUE(Mock::VerifyAndClear(serialMock));
     releaseSerialMock();
   }
 
@@ -73,18 +74,13 @@ protected:
   SerialMock *serialMock;
 
   void expect_init() {
-    //EXPECT_CALL(*serialMock, begin);
+    EXPECT_CALL(*serialMock, begin);
   }
 
   void expect_write(bool once) {
-    if (once) {
-      // FIXME need to mock SerialPacket
-      //EXPECT_CALL(*serialMock, write(_, _));
-      //EXPECT_CALL(*serialMock, write(SLIP::END));
-    } else {
-      //EXPECT_CALL(*serialMock, write(_, _)).Times(AtLeast(1));
-      //EXPECT_CALL(*serialMock, write(SLIP::END)).Times(AtLeast(1));
-    }
+    const auto count = once ? ::testing::Exactly(1) : AtLeast(1);
+    EXPECT_CALL(*serialMock, write(_, _)).Times(count);
+    EXPECT_CALL(*serialMock, write(SLIP::END)).Times(count);
   }
 
   void expected_write_onPacketReceived(uint8_t *buffer, size_t size,
@@ -94,8 +90,11 @@ protected:
   }
 
   void reqInit(Machine_t machine) {
-    uint8_t buffer[] = {static_cast<uint8_t>(AYAB_API::reqInit), static_cast<uint8_t>(machine)};
-    EXPECT_CALL(*fsmMock, setState(OpState::init));
+    const uint8_t checksum = machine == Machine_t::Kh910 ? 0xff : 0x43;
+    uint8_t buffer[] = {static_cast<uint8_t>(AYAB_API::reqInit),
+                        static_cast<uint8_t>(machine), checksum};
+    EXPECT_CALL(*knitterMock, initMachine(machine))
+        .WillOnce(Return(ErrorCode::success));
     expected_write_onPacketReceived(buffer, sizeof(buffer), true);
   }
 };
@@ -133,7 +132,9 @@ TEST_F(ComTest, test_reqInit_checksum_error) {
 TEST_F(ComTest, test_reqtest) {
   uint8_t buffer[] = {static_cast<uint8_t>(AYAB_API::reqTest)};
   EXPECT_CALL(*fsmMock, setState(OpState::test));
-  EXPECT_CALL(*knitterMock, setMachineType(Machine_t::Kh910));
+  EXPECT_CALL(*knitterMock, getMachineType())
+      .WillOnce(Return(Machine_t::Kh930));
+  EXPECT_CALL(*knitterMock, setMachineType(Machine_t::Kh930));
   EXPECT_CALL(*arduinoMock, millis);
   expected_write_onPacketReceived(buffer, sizeof(buffer), false);
 
@@ -338,24 +339,43 @@ TEST_F(ComTest, test_cnfline_kh910) {
   ASSERT_TRUE(Mock::VerifyAndClear(knitterMock));
 }
 
-/*
 TEST_F(ComTest, test_cnfline_kh270) {
-  // dummy pattern
-  uint8_t pattern[] = {1};
-
-  // message for KH270
-  // CRC8 calculated with
-  // http://tomeko.net/online_tools/crc8.php?lang=en
-  uint8_t buffer[20] = {static_cast<uint8_t>(AYAB_API::cnfLine), 0, 0, 1,
-                        0xDE, 0xAD, 0xBE, 0xEF, 0x00,
-                        0x00, 0x00, 0x00, 0x00, 0x00,
-                        0x00, 0x00, 0x00, 0x00, 0x00,
-                        0xab};  // CRC8
-  // start KH270 job
-  knitterMock->startOperation(Kh270, 0, 113, pattern, false);
-  com->onPacketReceived(buffer, sizeof(buffer));
+  EXPECT_CALL(*knitterMock, getMachineType())
+      .WillRepeatedly(Return(Machine_t::Kh270));
+  EXPECT_CALL(*knitterMock, setNextLine(0)).WillOnce(Return(true));
+  EXPECT_CALL(*knitterMock, setLastLine());
+  uint8_t row[19] = {static_cast<uint8_t>(AYAB_API::cnfLine), 0, 0, 1};
+  row[17] = 0x80;
+  row[18] = 0x09;
+  com->onPacketReceived(row, sizeof(row));
+  ASSERT_TRUE(Mock::VerifyAndClear(knitterMock));
 }
-*/
+
+TEST_F(ComTest, rejected_rows_preserve_active_pattern) {
+  uint8_t *active = nullptr;
+  EXPECT_CALL(*knitterMock, startKnitting(_, _, _, _))
+      .WillOnce(::testing::DoAll(::testing::SaveArg<2>(&active),
+                                 Return(ErrorCode::success)));
+  uint8_t start[] = {1, 0, 10, 1, 0x36};
+  com->onPacketReceived(start, sizeof(start));
+  ASSERT_NE(active, nullptr);
+  EXPECT_CALL(*knitterMock, getMachineType())
+      .WillRepeatedly(Return(Machine_t::Kh910));
+  EXPECT_CALL(*knitterMock, retryLine()).Times(2);
+  EXPECT_CALL(*knitterMock, setNextLine(0))
+      .WillOnce(Return(false))
+      .WillOnce(Return(true));
+  uint8_t row[30] = {0x42, 0, 0, 0, 0xff};
+  com->onPacketReceived(row, sizeof(row));
+  com->onPacketReceived(row, sizeof(row) - 1);
+  EXPECT_EQ(active[0], 0xff);
+  row[29] = 0xff;
+  com->onPacketReceived(row, sizeof(row));
+  EXPECT_EQ(active[0], 0xff);
+  com->onPacketReceived(row, sizeof(row));
+  EXPECT_EQ(active[0], 0);
+  ASSERT_TRUE(Mock::VerifyAndClear(knitterMock));
+}
 
 TEST_F(ComTest, test_debug) {
   uint8_t buffer[] = {static_cast<uint8_t>(AYAB_API::debug)};

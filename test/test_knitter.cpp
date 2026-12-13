@@ -71,7 +71,7 @@ protected:
 
     // start in state `OpState::init`
     expected_isr(Direction_t::NoDirection, Direction_t::NoDirection);
-    EXPECT_CALL(*arduinoMock, millis);
+    EXPECT_CALL(*arduinoMock, millis).Times(AtLeast(1));
     fsm->init();
     expect_knitter_init();
     knitter->init();
@@ -81,6 +81,7 @@ protected:
     releaseArduinoMock();
   }
 
+  uint8_t pattern[25] = {1};
   ArduinoMock *arduinoMock;
   BeeperMock *beeperMock;
   ComMock *comMock;
@@ -197,7 +198,6 @@ protected:
   void get_to_knit(Machine_t m) {
     EXPECT_CALL(*encodersMock, init);
     get_to_ready(m);
-    uint8_t pattern[] = {1};
     EXPECT_CALL(*beeperMock, ready);
     ASSERT_EQ(knitter->startKnitting(0, NUM_NEEDLES[static_cast<uint8_t>(m)] - 1, pattern, false), ErrorCode::success);
     expected_dispatch_ready();
@@ -277,7 +277,6 @@ TEST_F(KnitterTest, test_isr) {
 }
 
 TEST_F(KnitterTest, test_startKnitting_NoMachine) {
-  uint8_t pattern[] = {1};
   Machine_t m = knitter->getMachineType();
   ASSERT_EQ(m, Machine_t::NoMachine);
   ASSERT_TRUE(knitter->initMachine(m) != ErrorCode::success);
@@ -289,7 +288,6 @@ TEST_F(KnitterTest, test_startKnitting_NoMachine) {
 }
 
 TEST_F(KnitterTest, test_startKnitting_invalidMachine) {
-  uint8_t pattern[] = {1};
   ASSERT_TRUE(knitter->initMachine(Machine_t::NoMachine) != ErrorCode::success);
   ASSERT_TRUE(knitter->startKnitting(0, 1, pattern, false) != ErrorCode::success);
 
@@ -298,7 +296,6 @@ TEST_F(KnitterTest, test_startKnitting_invalidMachine) {
 }
 
 TEST_F(KnitterTest, test_startKnitting_notReady) {
-  uint8_t pattern[] = {1};
   ASSERT_TRUE(knitter->startKnitting(0, NUM_NEEDLES[static_cast<uint8_t>(Machine_t::Kh910)] - 1, pattern,
                                      false) != ErrorCode::success);
 
@@ -327,7 +324,6 @@ TEST_F(KnitterTest, test_startKnitting_Kh270) {
 }
 
 TEST_F(KnitterTest, test_startKnitting_failures) {
-  uint8_t pattern[] = {1};
   get_to_ready(Machine_t::Kh910);
 
   // `m_stopNeedle` lower than `m_startNeedle`
@@ -381,7 +377,6 @@ TEST_F(KnitterTest, test_knit_Kh910) {
   get_to_ready(Machine_t::Kh910);
 
   // knit
-  uint8_t pattern[] = {1};
 
   // `m_startNeedle` is greater than `m_pixelToSet`
   EXPECT_CALL(*beeperMock, ready);
@@ -425,7 +420,6 @@ TEST_F(KnitterTest, test_knit_Kh270) {
   get_to_ready(Machine_t::Kh270);
 
   // knit
-  uint8_t pattern[] = {1};
 
   // `m_startNeedle` is greater than `m_pixelToSet`
   EXPECT_CALL(*beeperMock, ready);
@@ -512,7 +506,7 @@ TEST_F(KnitterTest, test_knit_lastLine) {
   EXPECT_CALL(*solenoidsMock, setSolenoid);
   EXPECT_CALL(*beeperMock, endWork);
   EXPECT_CALL(*solenoidsMock, setSolenoids(SOLENOIDS_BITMASK));
-  EXPECT_CALL(*beeperMock, finishedLine);
+  EXPECT_CALL(*beeperMock, finishedLine).Times(0);
   expected_dispatch_knit(false);
 
   // test expectations without destroying instance
@@ -540,7 +534,7 @@ TEST_F(KnitterTest, test_knit_lastLine_and_no_req) {
   EXPECT_CALL(*solenoidsMock, setSolenoid);
   EXPECT_CALL(*beeperMock, endWork);
   EXPECT_CALL(*solenoidsMock, setSolenoids(SOLENOIDS_BITMASK));
-  EXPECT_CALL(*beeperMock, finishedLine);
+  EXPECT_CALL(*beeperMock, finishedLine).Times(0);
   knitter->knit();
 
   ASSERT_EQ(knitter->getStartOffset(Direction_t::NoDirection), 0);
@@ -732,4 +726,58 @@ TEST_F(KnitterTest, test_fsm_init_LR) {
   ASSERT_TRUE(Mock::VerifyAndClear(solenoidsMock));
   ASSERT_TRUE(Mock::VerifyAndClear(comMock));
   ASSERT_TRUE(Mock::VerifyAndClear(encodersMock));
+}
+
+TEST_F(KnitterTest, consecutive_jobs_request_zero_and_reset_edge_selection) {
+  get_to_knit(Machine_t::Kh930);
+  for (int job = 0; job < 2; ++job) {
+    EXPECT_CALL(*comMock, send_reqLine(0, _));
+    EXPECT_CALL(*beeperMock, finishedLine).Times(2);
+    EXPECT_CALL(*solenoidsMock, setSolenoid(_, true));
+    expected_isr(31, Direction_t::Right, Direction_t::Left, BeltShift::Regular,
+                 Carriage_t::Knit);
+    expected_dispatch_knit(false);
+    ASSERT_TRUE(knitter->setNextLine(0));
+    knitter->setLastLine();
+    EXPECT_CALL(*solenoidsMock, setSolenoid);
+    expected_isr(62, Direction_t::Right, Direction_t::Left);
+    expected_dispatch_knit(false);
+    EXPECT_CALL(*solenoidsMock, setSolenoid(_, true));
+    EXPECT_CALL(*solenoidsMock, setSolenoids(SOLENOIDS_BITMASK));
+    EXPECT_CALL(*beeperMock, endWork);
+    expected_isr(254, Direction_t::Right, Direction_t::Left);
+    expected_dispatch_knit(false);
+    ASSERT_EQ(fsm->getState(), OpState::init);
+    if (!job) {
+      expected_isr(31, Direction_t::Right, Direction_t::Left);
+      expected_get_ready();
+      EXPECT_CALL(*beeperMock, ready);
+      ASSERT_EQ(knitter->startKnitting(0, 199, pattern, false),
+                ErrorCode::success);
+      expected_dispatch_ready();
+    }
+  }
+  ASSERT_TRUE(Mock::VerifyAndClear(comMock));
+  ASSERT_TRUE(Mock::VerifyAndClear(beeperMock));
+  ASSERT_TRUE(Mock::VerifyAndClear(solenoidsMock));
+}
+
+TEST_F(KnitterTest, lost_response_retries_same_line_until_accepted) {
+  get_to_knit(Machine_t::Kh930);
+  EXPECT_CALL(*arduinoMock, millis)
+      .WillOnce(Return(0UL))
+      .WillOnce(Return(499UL))
+      .WillOnce(Return(500UL))
+      .WillOnce(Return(500UL));
+  EXPECT_CALL(*comMock, send_reqLine(0, _)).Times(2);
+  EXPECT_CALL(*beeperMock, finishedLine).Times(2);
+  EXPECT_CALL(*solenoidsMock, setSolenoid(_, true));
+  expected_dispatch_knit(false);
+  expected_dispatch_knit(false);
+  expected_dispatch_knit(false);
+  ASSERT_TRUE(knitter->setNextLine(0));
+  knitter->retryLine();
+  ASSERT_TRUE(Mock::VerifyAndClear(comMock));
+  ASSERT_TRUE(Mock::VerifyAndClear(beeperMock));
+  ASSERT_TRUE(Mock::VerifyAndClear(solenoidsMock));
 }
