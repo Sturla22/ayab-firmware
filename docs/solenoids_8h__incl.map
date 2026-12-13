@@ -1,0 +1,22 @@
+<map id="src/ayab/solenoids.h" name="src/ayab/solenoids.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="212,5,366,33"/>
+<area shape="rect" id="Node000002" href="$board_8h.html" title=" " alt="" coords="98,81,168,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="259,35,176,76,173,72,263,32"/>
+<area shape="rect" id="Node000003" href="$_arduino_8h_source.html" title=" " alt="" coords="163,157,246,184"/>
+<area shape="poly" id="edge7_Node000001_Node000003" title=" " alt="" coords="274,31,252,56,232,82,219,112,211,143,207,140,214,111,228,80,248,52,270,35"/>
+<area shape="rect" id="Node000006" href="$encoders_8h.html" title=" " alt="" coords="242,81,335,109"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="290,31,291,66,286,64,287,36"/>
+<area shape="rect" id="Node000007" href="$_adafruit___m_c_p23008_8h_source.html" title=" " alt="" coords="359,81,520,109"/>
+<area shape="poly" id="edge8_Node000001_Node000007" title=" " alt="" coords="316,31,401,73,396,74,315,36"/>
+<area shape="rect" id="Node000008" href="$_wire_8h_source.html" title=" " alt="" coords="466,157,530,184"/>
+<area shape="poly" id="edge11_Node000001_Node000008" title=" " alt="" coords="366,27,466,46,508,61,535,79,542,96,540,113,522,146,519,142,535,112,536,97,531,83,506,66,465,51,366,32"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="146,107,184,145,179,146,145,112"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,232,183,260"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="187,184,127,226,125,221,182,186"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="206,232,371,260"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="221,182,265,222,260,222,219,187"/>
+<area shape="poly" id="edge6_Node000006_Node000003" title=" " alt="" coords="276,108,233,148,229,144,271,111"/>
+<area shape="poly" id="edge9_Node000007_Node000008" title=" " alt="" coords="451,107,481,145,476,144,449,112"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="419,232,577,260"/>
+<area shape="poly" id="edge10_Node000008_Node000009" title=" " alt="" coords="500,183,500,218,496,215,496,187"/>
+</map>

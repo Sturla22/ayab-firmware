@@ -1,0 +1,7 @@
+<map id="Solenoids" name="Solenoids">
+<area shape="rect" id="Node000001" title=" " alt="" coords="118,374,238,536"/>
+<area shape="rect" id="Node000002" href="$class_solenoids_interface.html" title=" " alt="" coords="5,72,174,212"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="115,224,158,374,153,374,112,228"/>
+<area shape="rect" id="Node000003" href="$class_adafruit___m_c_p23008.html" title=" " alt="" coords="198,5,336,279"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="230,276,208,359,203,356,227,281"/>
+</map>

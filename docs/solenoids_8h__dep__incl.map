@@ -1,0 +1,26 @@
+<map id="src/ayab/solenoids.h" name="src/ayab/solenoids.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="728,5,882,33"/>
+<area shape="rect" id="Node000002" href="$global__solenoids_8cpp.html" title="Singleton class containing methods that control the needles via solenoids connected to IO expanders o..." alt="" coords="393,90,609,117"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="744,37,550,92,549,86,739,38"/>
+<area shape="rect" id="Node000003" href="$knitter_8h_source.html" title=" " alt="" coords="634,90,768,117"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="779,42,719,91,716,87,774,44"/>
+<area shape="rect" id="Node000008" href="$main_8cpp.html" title="Main entry point for AYAB firmware." alt="" coords="1047,182,1187,210"/>
+<area shape="poly" id="edge10_Node000001_Node000008" title=" " alt="" coords="806,47,813,88,821,107,834,124,857,143,880,155,902,161,925,163,975,163,1004,165,1036,171,1069,182,1064,181,1035,176,1003,171,975,169,925,168,901,166,878,160,854,148,830,128,817,110,808,89,803,51"/>
+<area shape="rect" id="Node000011" href="$solenoids_8cpp.html" title="Class containing methods that control the needles via solenoids connected to IO expanders on the devi..." alt="" coords="843,90,1012,117"/>
+<area shape="poly" id="edge11_Node000001_Node000011" title=" " alt="" coords="838,39,911,89,905,89,836,44"/>
+<area shape="rect" id="Node000012" href="$solenoids__mock_8h_source.html" title=" " alt="" coords="1036,81,1195,126"/>
+<area shape="poly" id="edge12_Node000001_Node000012" title=" " alt="" coords="870,35,1038,81,1033,81,869,40"/>
+<area shape="rect" id="Node000004" href="$com_8cpp.html" title="Class containing methods for serial communication." alt="" coords="5,182,141,210"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="644,121,621,128,490,146,386,152,283,158,152,176,118,184,117,179,151,171,283,153,386,147,489,141,621,123,639,122"/>
+<area shape="rect" id="Node000005" href="$fsm_8cpp.html" title="Singleton class containing methods for the finite state machine that co&#45;ordinates the AYAB firmware." alt="" coords="164,182,296,210"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="642,121,622,128,534,144,465,152,396,161,308,176,276,184,275,179,307,171,395,155,464,147,533,138,620,123,637,122"/>
+<area shape="rect" id="Node000006" href="$global__knitter_8cpp.html" title="Singleton class containing methods for the finite state machine that co&#45;ordinates the AYAB firmware." alt="" coords="320,182,516,210"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="648,122,460,184,459,179,643,123"/>
+<area shape="rect" id="Node000007" href="$knitter_8cpp.html" title="Class containing methods for the finite state machine that co&#45;ordinates the AYAB firmware." alt="" coords="541,182,690,210"/>
+<area shape="poly" id="edge6_Node000003_Node000007" title=" " alt="" coords="681,127,629,184,627,179,676,129"/>
+<area shape="poly" id="edge7_Node000003_Node000008" title=" " alt="" coords="767,119,787,123,912,147,1036,171,1071,182,1065,181,1035,176,911,152,786,128,767,124"/>
+<area shape="rect" id="Node000009" href="$tester_8cpp.html" title="Class containing methods for hardware testing." alt="" coords="714,182,858,210"/>
+<area shape="poly" id="edge8_Node000003_Node000009" title=" " alt="" coords="725,126,777,183,772,181,722,131"/>
+<area shape="rect" id="Node000010" href="$knitter__mock_8h_source.html" title=" " alt="" coords="883,174,1023,218"/>
+<area shape="poly" id="edge9_Node000003_Node000010" title=" " alt="" coords="752,120,895,173,890,173,751,125"/>
+</map>

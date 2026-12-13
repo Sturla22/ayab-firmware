@@ -1,0 +1,32 @@
+<map id="Com::onPacketReceived" name="Com::onPacketReceived">
+<area shape="rect" id="Node000001" title="Callback for PacketSerial." alt="" coords="5,136,183,164"/>
+<area shape="rect" id="Node000002" href="$class_com.html#ac1d4bba86838d956e175b0ad7928eadb" title="Handle cnfLine (configure line) command." alt="" coords="251,109,372,137"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="182,136,237,131,233,134,184,141"/>
+<area shape="rect" id="Node000004" href="$class_com.html#abb72f5c8bc005165869e038108161347" title="Handle reqInfo (request information) command." alt="" coords="251,5,372,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="109,134,160,90,194,65,229,43,247,37,243,41,232,48,197,70,163,94,112,137"/>
+<area shape="rect" id="Node000007" href="$class_com.html#acfc16b1d2dd1f78fc640fa579be0212a" title="Handle reqInit (request initialization) command." alt="" coords="253,57,370,85"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="130,133,230,95,254,89,249,92,232,100,133,138"/>
+<area shape="rect" id="Node000009" href="$class_com.html#aa83ebbfb8cb446069c39af4fada13f57" title="Handle reqStart (start request) command." alt="" coords="248,161,374,189"/>
+<area shape="poly" id="edge10_Node000001_Node000009" title=" " alt="" coords="183,158,236,165,231,167,184,163"/>
+<area shape="rect" id="Node000011" href="$class_com.html#a1d3d495721248e2e1cb3029a73c3d69a" title="Handle reqTest (request hardware test) command." alt="" coords="251,213,372,241"/>
+<area shape="poly" id="edge14_Node000001_Node000011" title=" " alt="" coords="133,161,232,198,254,208,249,208,230,203,132,167"/>
+<area shape="rect" id="Node000013" href="$class_com.html#a51295f2cdf145f494c2a50611bea6503" title="Handle unrecognized command." alt="" coords="231,265,392,293"/>
+<area shape="poly" id="edge17_Node000001_Node000013" title=" " alt="" coords="111,162,164,205,232,250,248,260,242,259,229,255,160,209,110,167"/>
+<area shape="rect" id="Node000003" href="$class_com.html#a20ff83ac0271a9de24f50c5dabd263bf" title="Calculate CRC8 of a buffer." alt="" coords="467,109,561,137"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="372,121,454,122,449,124,373,126"/>
+<area shape="rect" id="Node000005" href="$class_com.html#a90e6cd56b23d66cbfd5b1eb42e76d362" title="Send cnfInfo message." alt="" coords="443,5,585,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="371,17,430,18,425,20,372,22"/>
+<area shape="rect" id="Node000006" href="$class_com.html#a26feaec90f04f0920d5969abf529705b" title="Send a packet of data." alt="" coords="636,109,727,137"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="563,31,590,44,626,69,658,99,653,98,623,73,587,48,562,36"/>
+<area shape="poly" id="edge7_Node000007_Node000003" title=" " alt="" coords="368,83,455,107,450,108,368,88"/>
+<area shape="rect" id="Node000008" href="$class_com.html#a07cf8deeffc4e477612fe838accf323b" title="Send cnfInit message." alt="" coords="445,57,583,85"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="369,69,432,70,427,72,371,74"/>
+<area shape="poly" id="edge9_Node000008_Node000006" title=" " alt="" coords="561,83,624,104,618,105,561,88"/>
+<area shape="poly" id="edge11_Node000009_Node000003" title=" " alt="" coords="368,158,455,138,450,140,369,163"/>
+<area shape="rect" id="Node000010" href="$class_com.html#a67700ec3aca945af09e786587b5174bb" title="Send cnfStart message." alt="" coords="440,161,588,189"/>
+<area shape="poly" id="edge12_Node000009_Node000010" title=" " alt="" coords="375,173,427,175,422,176,375,178"/>
+<area shape="poly" id="edge13_Node000010_Node000006" title=" " alt="" coords="561,158,619,143,624,141,562,163"/>
+<area shape="rect" id="Node000012" href="$class_com.html#afcf93b7606c1d106e60f01d4d2fdb400" title="Send cnfTest message." alt="" coords="442,213,586,241"/>
+<area shape="poly" id="edge15_Node000011_Node000012" title=" " alt="" coords="372,225,429,227,424,227,372,230"/>
+<area shape="poly" id="edge16_Node000012_Node000006" title=" " alt="" coords="562,210,587,198,623,173,653,149,658,147,626,177,590,203,563,215"/>
+</map>

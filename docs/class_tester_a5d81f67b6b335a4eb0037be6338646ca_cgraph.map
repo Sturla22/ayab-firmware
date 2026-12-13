@@ -1,0 +1,15 @@
+<map id="Tester::loop" name="Tester::loop">
+<area shape="rect" id="Node000001" title="Main loop for hardware tests." alt="" coords="5,83,102,110"/>
+<area shape="rect" id="Node000002" href="$class_tester.html#a2f4e999c635ddcb9caf373eb7e80cc19" title="Timer event every 500ms to handle auto functions." alt="" coords="150,83,337,110"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="102,94,136,95,131,98,103,99"/>
+<area shape="rect" id="Node000003" href="$class_tester.html#a63712edb5a8dba52772fd478adf9967c" title="Read both carriage sensors and End of Line sensors." alt="" coords="398,31,528,58"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="304,79,389,62,384,63,306,85"/>
+<area shape="rect" id="Node000006" href="$class_tester.html#acea886b988227a11673a74b76844d000" title="Set even&#45;numbered solenoids." alt="" coords="385,83,540,110"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="337,94,372,96,366,97,337,99"/>
+<area shape="rect" id="Node000007" href="$class_tester.html#aac8b1d69f6a5817592c12d63a0af56c3" title="Set odd&#45;numbered solenoids." alt="" coords="388,135,537,162"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="305,108,389,130,383,131,305,114"/>
+<area shape="rect" id="Node000004" href="$class_tester.html#a07f302da1ea93e4e104aa93f7bebd805" title="Read the Hall sensors that determine which carriage is in use." alt="" coords="596,5,753,33"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="528,34,584,30,578,31,529,39"/>
+<area shape="rect" id="Node000005" href="$class_tester.html#abd1c75071b3ab00dc069065684d62225" title="Read the End of Line sensors." alt="" coords="588,57,761,85"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="528,50,575,58,570,59,529,55"/>
+</map>

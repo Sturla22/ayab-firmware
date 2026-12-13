@@ -1,0 +1,5 @@
+<map id="Com::h_cnfLine" name="Com::h_cnfLine">
+<area shape="rect" id="Node000001" title="Handle cnfLine (configure line) command." alt="" coords="5,5,127,33"/>
+<area shape="rect" id="Node000002" href="$class_com.html#a20ff83ac0271a9de24f50c5dabd263bf" title="Calculate CRC8 of a buffer." alt="" coords="175,5,269,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="127,17,162,19,156,19,127,22"/>
+</map>

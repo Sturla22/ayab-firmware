@@ -1,0 +1,5 @@
+<map id="Tester::beepCmd" name="Tester::beepCmd">
+<area shape="rect" id="Node000001" title="Beep command handler." alt="" coords="5,5,136,33"/>
+<area shape="rect" id="Node000002" href="$class_tester.html#a79718383fe929c06ab2931fa301f9627" title="Make a beep." alt="" coords="184,5,284,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="136,17,171,19,166,19,136,22"/>
+</map>

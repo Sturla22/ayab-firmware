@@ -1,0 +1,5 @@
+<map id="GlobalBeeper" name="GlobalBeeper">
+<area shape="rect" id="Node000001" title=" " alt="" coords="19,329,144,580"/>
+<area shape="rect" id="Node000002" href="$class_beeper_interface.html" title=" " alt="" coords="5,5,157,256"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="82,253,84,313,79,312,81,259"/>
+</map>

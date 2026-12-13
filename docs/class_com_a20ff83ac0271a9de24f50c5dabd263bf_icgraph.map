@@ -1,0 +1,13 @@
+<map id="Com::CRC8" name="Com::CRC8">
+<area shape="rect" id="Node000001" title="Calculate CRC8 of a buffer." alt="" coords="405,57,499,85"/>
+<area shape="rect" id="Node000002" href="$class_com.html#ac1d4bba86838d956e175b0ad7928eadb" title="Handle cnfLine (configure line) command." alt="" coords="233,5,354,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="391,52,338,36,339,31,396,52"/>
+<area shape="rect" id="Node000004" href="$class_com.html#acfc16b1d2dd1f78fc640fa579be0212a" title="Handle reqInit (request initialization) command." alt="" coords="236,57,352,85"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="387,71,353,74,352,69,392,71"/>
+<area shape="rect" id="Node000005" href="$class_com.html#aa83ebbfb8cb446069c39af4fada13f57" title="Handle reqStart (start request) command." alt="" coords="231,109,357,137"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="396,90,339,111,338,106,391,91"/>
+<area shape="rect" id="Node000003" href="$class_com.html#a4aa2f1cac782b180cf8914017f764328" title="Callback for PacketSerial." alt="" coords="5,57,183,85"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="220,39,151,59,149,54,225,36"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="218,72,183,74,183,69,223,71"/>
+<area shape="poly" id="edge6_Node000005_Node000003" title=" " alt="" coords="220,105,150,88,151,83,225,104"/>
+</map>

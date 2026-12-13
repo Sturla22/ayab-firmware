@@ -1,0 +1,7 @@
+<map id="Com::send_cnfInit" name="Com::send_cnfInit">
+<area shape="rect" id="Node000001" title="Send cnfInit message." alt="" coords="395,5,533,33"/>
+<area shape="rect" id="Node000002" href="$class_com.html#acfc16b1d2dd1f78fc640fa579be0212a" title="Handle reqInit (request initialization) command." alt="" coords="231,5,347,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="377,19,347,22,347,17,382,19"/>
+<area shape="rect" id="Node000003" href="$class_com.html#a4aa2f1cac782b180cf8914017f764328" title="Callback for PacketSerial." alt="" coords="5,5,183,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="213,19,183,22,183,17,218,19"/>
+</map>

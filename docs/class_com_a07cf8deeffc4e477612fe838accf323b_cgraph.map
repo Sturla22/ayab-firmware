@@ -1,0 +1,5 @@
+<map id="Com::send_cnfInit" name="Com::send_cnfInit">
+<area shape="rect" id="Node000001" title="Send cnfInit message." alt="" coords="5,5,144,33"/>
+<area shape="rect" id="Node000002" href="$class_com.html#a26feaec90f04f0920d5969abf529705b" title="Send a packet of data." alt="" coords="192,5,282,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="144,17,178,19,173,19,144,22"/>
+</map>

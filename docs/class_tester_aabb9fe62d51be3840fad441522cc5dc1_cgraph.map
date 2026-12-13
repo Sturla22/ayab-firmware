@@ -1,0 +1,7 @@
+<map id="Tester::startTest" name="Tester::startTest">
+<area shape="rect" id="Node000001" title="Start hardware test." alt="" coords="5,5,130,33"/>
+<area shape="rect" id="Node000002" href="$class_tester.html#a59a6f18df5c48936c33783cb8638d335" title="Setup for hardware tests." alt="" coords="178,5,284,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="130,17,165,19,159,19,130,22"/>
+<area shape="rect" id="Node000003" href="$class_tester.html#a0e5ffdd06b9e274843a6d52d081204ce" title="Help command handler." alt="" coords="332,5,458,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="285,17,319,19,314,19,285,22"/>
+</map>

@@ -1,0 +1,7 @@
+<map id="PacketSerial_::setStream" name="PacketSerial_::setStream">
+<area shape="rect" id="Node000001" title="Attach PacketSerial to an existing Arduino Stream." alt="" coords="212,48,394,76"/>
+<area shape="rect" id="Node000002" href="$class_packet_serial__.html#a306f8ad3ad4b64fd172080d7a1d6183c" title=" " alt="" coords="5,5,164,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="194,46,164,43,164,38,200,45"/>
+<area shape="rect" id="Node000003" href="$class_packet_serial__.html#a5ce0f36dd94b8ab87ae6319e9ab75a69" title=" " alt="" coords="5,75,164,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="194,80,165,87,164,82,200,79"/>
+</map>

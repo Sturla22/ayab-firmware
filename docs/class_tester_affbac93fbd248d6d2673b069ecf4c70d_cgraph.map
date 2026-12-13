@@ -1,0 +1,5 @@
+<map id="Tester::quitCmd" name="Tester::quitCmd">
+<area shape="rect" id="Node000001" title="Quit command handler." alt="" coords="5,5,129,33"/>
+<area shape="rect" id="Node000002" href="$class_tester.html#a70df238d51c49b90932aeb8ad70ac1bd" title="Stop command handler." alt="" coords="177,5,303,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="129,17,164,19,158,19,129,22"/>
+</map>

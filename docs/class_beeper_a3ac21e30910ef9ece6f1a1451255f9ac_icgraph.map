@@ -1,0 +1,9 @@
+<map id="Beeper::beep" name="Beeper::beep">
+<area shape="rect" id="Node000001" title=" " alt="" coords="207,57,314,85"/>
+<area shape="rect" id="Node000002" href="$class_beeper.html#a57ce68053466bf5956e463a709a35c2c" title=" " alt="" coords="16,5,148,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="193,54,132,36,132,31,198,51"/>
+<area shape="rect" id="Node000003" href="$class_beeper.html#a8c7bd6ecd048ab8f21858302da26cf55" title=" " alt="" coords="5,57,159,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="189,72,159,74,158,69,194,71"/>
+<area shape="rect" id="Node000004" href="$class_beeper.html#ada6d0ae8e4ca9ec3d41c5c86b9bbc598" title=" " alt="" coords="26,109,138,137"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="199,89,133,111,131,106,193,90"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="Com::send_reqLine" name="Com::send_reqLine">
+<area shape="rect" id="Node000001" title="Send reqLine message." alt="" coords="5,5,151,33"/>
+<area shape="rect" id="Node000002" href="$class_com.html#a26feaec90f04f0920d5969abf529705b" title="Send a packet of data." alt="" coords="199,5,289,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="151,17,186,19,180,19,151,22"/>
+</map>

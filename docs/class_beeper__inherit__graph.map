@@ -1,0 +1,5 @@
+<map id="Beeper" name="Beeper">
+<area shape="rect" id="Node000001" title="Class to actuate a beeper connected to PIEZO_PIN." alt="" coords="18,304,145,645"/>
+<area shape="rect" id="Node000002" href="$class_beeper_interface.html" title=" " alt="" coords="5,5,157,256"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="82,269,84,305,79,305,81,274"/>
+</map>
