@@ -15,6 +15,8 @@ enum class ErrorCode : uint8_t {
   MessageChecksum = 0x04,
   MessageInvalidArguments = 0x13,
   MachineInvalidState = 0xef,
+  NoExpanders = 0x24,
+  EncoderOverrun = 0x25,
   Error = 0xff
 };
 
@@ -31,7 +33,8 @@ enum class KnitterState : uint8_t {
   Reset = 0x00,
   Init = 0x01,
   Ready = 0x02,
-  Operate = 0x03
+  Operate = 0x03,
+  Test = 0x04
 };
 
 enum class CarriageType : uint8_t {
@@ -56,6 +59,20 @@ enum class AYAB_API : uint8_t {
   confirmLine = 0x42,
   requestInfo = 0x03,
   confirmInfo = 0xc3,
+  requestTest = 0x04,
+  confirmTest = 0xc4,
+  help = 0x25,
+  send = 0x26,
+  beep = 0x27,
+  setSingle = 0x28,
+  setAll = 0x29,
+  readHall = 0x2a,
+  readEncoder = 0x2b,
+  autoRead = 0x2c,
+  autoTest = 0x2d,
+  stop = 0x2e,
+  quit = 0x2f,
+  testResult = 0xee,
   requestState = 0x44,
   indicateState = 0x84,
 
@@ -76,6 +93,9 @@ class API {
 
  protected:
   ErrorCode _error;
+  virtual void _retryLine() = 0;
+  virtual ErrorCode _testCommand(const uint8_t *data, size_t size) = 0;
+  void _testResult(const char *text);
 
   // Call derived class method indicating Rx traffic
   void virtual _apiRxTrafficIndication() = 0;

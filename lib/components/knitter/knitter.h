@@ -95,10 +95,18 @@ class Knitter : protected API {
   Direction _direction;
 
   // Ayab Firmware
-  KnitterState _state, _lastState;
-  Config _config;
+  KnitterState _state, _lastState = KnitterState::Reset;
+  Config _config{};
+  unsigned long _requestedAt = 0;
+  bool _hasExpanders = false;
+  void _retryLine() override;
+  ErrorCode _testCommand(const uint8_t *data, size_t size) override;
+  void _reportSensors();
+  bool _autoRead = false, _autoTest = false;
+  unsigned long _lastTest = 0;
+  uint8_t _testIndex = 0;
   Line _currentLine;
-  bool _resetFromOperate;
+  bool _keepMachine;
 };
 
 #endif

@@ -34,8 +34,8 @@ namespace hardwareAbstraction {
 
         virtual bool detect(uint8_t device) = 0;
         virtual uint8_t read(uint8_t device, uint8_t address) = 0;
-        virtual void write(uint8_t device, uint8_t value) = 0;   
-        virtual void write(uint8_t device, uint8_t address, uint8_t value) = 0;   
+        virtual bool write(uint8_t device, uint8_t value) = 0;
+        virtual bool write(uint8_t device, uint8_t address, uint8_t value) = 0;
     };
 
     class HalInterface {

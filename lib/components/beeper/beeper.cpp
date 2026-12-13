@@ -31,13 +31,20 @@ void Beeper::_off() {
 }
 
 void Beeper::beep(uint8_t number) {
-  if (_enabled && !busy()) {
-    _number = number;
-    _state = State::On;
-  }
+  if (!_enabled || !number) return;
+  // Extend the current sequence, saturating rather than wrapping.
+  _number = number > 255 - _number ? 255 : _number + number;
+  if (!busy()) _state = State::On;
 }
 
-void Beeper::config(bool beeperEnabled) { _enabled = beeperEnabled; }
+void Beeper::config(bool beeperEnabled) {
+  _enabled = beeperEnabled;
+  if (!_enabled) {
+    _number = 0;
+    _state = State::Idle;
+    _off();
+  }
+}
 
 bool Beeper::busy() { return _state != State::Idle; }
 
@@ -59,7 +66,7 @@ void Beeper::schedule() {
       break;
 
     case State::Wait:
-      if (_hal->millis() > _nextTime) {
+      if (static_cast<long>(_hal->millis() - _nextTime) >= 0) {
         if (_number == 0) {
           _off();
           _state = State::Idle;

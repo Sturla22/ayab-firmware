@@ -17,7 +17,7 @@ class Mcp23008 final : public GpioExpander {
   // Update output latch register
   void update(uint8_t value) override;
   // Write a MCP23008 register
-  void write(uint8_t reg, uint8_t value);
+  bool write(uint8_t reg, uint8_t value);
 };
 
 #endif

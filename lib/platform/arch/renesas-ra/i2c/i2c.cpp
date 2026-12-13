@@ -22,16 +22,16 @@ uint8_t I2c::read(uint8_t device, uint8_t address) {
   return value;
 }
 
-void I2c::write(uint8_t device, uint8_t value) {
+bool I2c::write(uint8_t device, uint8_t value) {
   ::Wire.beginTransmission(device);
   ::Wire.write(value);
-  ::Wire.endTransmission();
+  return ::Wire.endTransmission() == 0;
 }
 
-void I2c::write(uint8_t device, uint8_t address, uint8_t value) {
+bool I2c::write(uint8_t device, uint8_t address, uint8_t value) {
   ::Wire.beginTransmission(device);
   ::Wire.write(address);
   ::Wire.write(value);
-  ::Wire.endTransmission();
+  return ::Wire.endTransmission() == 0;
 }
 }  // namespace hardwareAbstraction

@@ -5,7 +5,7 @@
 
 class Line {
  public:
-  Line() = default;
+  Line() { reset(); }
   ~Line() = default;
 
   // Reset objet's state

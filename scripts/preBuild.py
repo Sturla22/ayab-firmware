@@ -34,19 +34,16 @@ def git_version():
         version_string = out.strip().decode('ascii')
         print(version_string)
 
-        # Check if string matches the version format 0.0.0-...
-        regex = r'v\d{,3}[.]\d{1,3}[.]\d{1,3}'
-
-        pattern = re.compile(regex)
-        match = pattern.match(version_string)
-
+        # Accept both release tag conventions and git describe suffixes.
+        match = re.fullmatch(
+            r"v?(\d{1,3})\.(\d{1,3})(?:\.(\d{1,3}))?(?:-([A-Za-z0-9.+-]+))?",
+            version_string,
+        )
         if match:
-            fw_maj, fw_min, tail = version_string[1:].split('.')
-            tail = tail.split('-', 1)
-            fw_patch = tail[0]
-            if len(tail) > 1:
-                # Maximum length of suffix: 16 characters
-                fw_suffix = tail[1][:16]
+            parts = [int(part or 0) for part in match.groups()[:3]]
+            if max(parts) <= 255:
+                fw_maj, fw_min, fw_patch = map(str, parts)
+                fw_suffix = (match.group(4) or "")[:16]
     except OSError:
         pass
 

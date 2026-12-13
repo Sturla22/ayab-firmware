@@ -7,6 +7,11 @@ runs:
       shell: bash
       run: |
         pip install --upgrade platformio
+    - name: Test native controller and build other boards
+      shell: bash
+      run: |
+        platformio test -e native
+        platformio run -e mega2560 -e uno_r4_wifi
     - name: Build for Arduino UNO
       shell: bash
       run: |

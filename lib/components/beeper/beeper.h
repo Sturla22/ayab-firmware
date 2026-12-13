@@ -18,7 +18,7 @@ class Beeper {
 
   hardwareAbstraction::HalInterface *_hal;
   uint8_t _pin;
-  uint8_t _number;
+  uint8_t _number = 0;
   bool _enabled;
   State _state, _nextState;
   unsigned long _nextTime;

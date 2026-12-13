@@ -15,6 +15,7 @@
 #warning untested board - please check your I2C ports
 #endif
 
+#define I2C_TIMEOUT 10
 #include <SoftI2CMaster.h>
 
 namespace hardwareAbstraction {
@@ -37,16 +38,16 @@ uint8_t I2c::read(uint8_t device, uint8_t address) {
   return value;
 }
 
-void I2c::write(uint8_t device, uint8_t value) {
-  ::i2c_start((device << 1) | I2C_WRITE);
-  ::i2c_write(value);
+bool I2c::write(uint8_t device, uint8_t value) {
+  const bool ok = ::i2c_start((device << 1) | I2C_WRITE) && ::i2c_write(value);
   ::i2c_stop();
+  return ok;
 }
 
-void I2c::write(uint8_t device, uint8_t address, uint8_t value) {
-  ::i2c_start((device << 1) | I2C_WRITE);
-  ::i2c_write(address);
-  ::i2c_write(value);
+bool I2c::write(uint8_t device, uint8_t address, uint8_t value) {
+  const bool ok = ::i2c_start((device << 1) | I2C_WRITE) &&
+                  ::i2c_write(address) && ::i2c_write(value);
   ::i2c_stop();
+  return ok;
 }
 }  // namespace hardwareAbstraction

@@ -1,9 +1,11 @@
 #include "knitter.h"
 
+#include <stdio.h>
+
 #include "api.h"
-#include "shield.h"
 #include "mcp23008.h"
 #include "pcf8574.h"
+#include "shield.h"
 
 //----------------------------------------------------------------------------
 // Knitter class
@@ -25,8 +27,9 @@ Knitter::Knitter(hardwareAbstraction::HalInterface *hal) : API(hal) {
                   Shield::HallDetectors::EOL_R_DETECT_PIN
                 );
 
-  GpioExpander* gpio_expander[2];
+  GpioExpander *gpio_expander[2] = {};
   _detectGpioExpanders(_hal, Shield::GpioExpanders::I2C_ADDRESSES, gpio_expander);
+  _hasExpanders = gpio_expander[0] && gpio_expander[1];
   _solenoids = new Solenoids(_hal, gpio_expander);
 
   // Knitter objects
@@ -41,7 +44,7 @@ Knitter::Knitter(hardwareAbstraction::HalInterface *hal) : API(hal) {
   _led_a = new Led(_hal, Shield::Leds::LED_A_PIN, HIGH, LOW);
   _led_b = new Led(_hal, Shield::Leds::LED_B_PIN, HIGH, LOW);
 
-  _resetFromOperate = false;
+  _keepMachine = false;
   reset();
 }
 
@@ -50,11 +53,19 @@ void Knitter::reset() { _state = KnitterState::Reset; }
 void Knitter::schedule() {
   API::schedule();
   _beeper->schedule();
-  _encoder->schedule();
   _led_a->schedule();
   _led_b->schedule();
 
-  _runMachine();
+  if (_encoder->overflowed()) {
+    reset();
+    _error = ErrorCode::EncoderOverrun;
+    _apiRxIndicateState();
+  }
+  // Process every edge in order, including reversals between two polls.
+  for (uint8_t i = 0; i < 16 && _encoder->schedule(); ++i) {
+    if (_state != KnitterState::Reset && _state != KnitterState::Test)
+      _runMachine();
+  }
 
   // Finite State Machine of this knitting machine
   bool isStateChange = _state != _lastState;
@@ -62,11 +73,16 @@ void Knitter::schedule() {
   switch (_state) {
     case KnitterState::Reset:
       // Skip machine reset when initiated from reqInit
-      if (_resetFromOperate) {
-        _resetFromOperate = false;
+      if (_keepMachine) {
+        _keepMachine = false;
       } else {
         _machine->reset();
       }
+      _currentLine.reset();
+      _config = {};
+      _autoRead = _autoTest = false;
+      _direction = Direction::Unknown;
+      _beltShift = BeltShift::Unknown;
       _carriage->reset();
       _carriage->setPosition(_encoder->getPosition());
 
@@ -75,8 +91,6 @@ void Knitter::schedule() {
       _led_a->on();
       _led_b->on();
 
-      _config.valid = false;
-      _config.continuousReporting = false;
       _state = KnitterState::Init;
 
       break;
@@ -84,7 +98,7 @@ void Knitter::schedule() {
     case KnitterState::Init:
       if (isStateChange) {
         _led_a->blink(LED_SLOW_ON, LED_SLOW_OFF);
-        _beeper->beep(BEEPER_INIT);
+        if (!_beeper->busy()) _beeper->beep(BEEPER_INIT);
       }
       if (_machine->isDefined() && _carriage->isDefined()) {
         _state = KnitterState::Ready;
@@ -102,6 +116,17 @@ void Knitter::schedule() {
       }
       break;
 
+    case KnitterState::Test:
+      if (_hal->millis() - _lastTest >= 250UL) {
+        _lastTest = _hal->millis();
+        if (_autoRead) _reportSensors();
+        if (_autoTest) {
+          _solenoids->set(static_cast<uint16_t>(1U << _testIndex));
+          _testIndex = (_testIndex + 1) % 16;
+        }
+      }
+      break;
+
     case KnitterState::Operate:
       if (isStateChange) {
         _led_a->off();  // turn off, used for API Rx indication
@@ -109,13 +134,12 @@ void Knitter::schedule() {
       }
       if (_currentLine.finished) {
         if (_currentLine.isLastLine()) {
-          _state = KnitterState::Reset;
-        } else {
-          if (!_currentLine.requested) {
-            // TODO: Implement a timeout/retry mechanism ?
-            _apiRequestLine(_currentLine.getNextLineNumber(), ErrorCode::Success);
-            _currentLine.requested = true;
-          }
+          _beeper->beep(10);
+          reset();
+        } else if (!_currentLine.requested ||
+                   _hal->millis() - _requestedAt >= 500UL) {
+          _currentLine.requested = true;
+          _retryLine();
         }
       }
       break;
@@ -127,8 +151,7 @@ void Knitter::schedule() {
 }
 
 void Knitter::_detectGpioExpanders(hardwareAbstraction::HalInterface *hal, const uint8_t i2cAddress[][2], GpioExpander* gpio_expander[2]) {
-  // FIXME: First one is selected when none are detected -> should raise an error towards desktop app instead
-  int i2c_address_set = 0;
+  int i2c_address_set = -1;
   for (int id = 0; (i2cAddress[id][0] != 0) || (i2cAddress[id][1] != 0); id++) {
     if (hal->i2c->detect(i2cAddress[id][0]) && hal->i2c->detect(i2cAddress[id][1])) {
       i2c_address_set = id;
@@ -136,13 +159,15 @@ void Knitter::_detectGpioExpanders(hardwareAbstraction::HalInterface *hal, const
     };
   }
 
+  if (i2c_address_set < 0) return;
   for (int i = 0; i < 2; i++) {
     // Detect GPIO expander type
     // MCP23008 IOCON.0 always reads as 0 while PCF8574 will latch the last written value
-    hal->i2c->write(i2cAddress[i2c_address_set][i], Mcp23008::IOCON, 0x01);
+    if (!hal->i2c->write(i2cAddress[i2c_address_set][i], Mcp23008::IOCON, 0x01))
+      return;
     if ((hal->i2c->read(i2cAddress[i2c_address_set][i], Mcp23008::IOCON) & 0x01) == 0x00) {
       Mcp23008 *mcp23008 = new Mcp23008(hal, i2cAddress[i2c_address_set][i]);
-      mcp23008->write(Mcp23008::IODIR, 0);  // Configure as output
+      if (!mcp23008->write(Mcp23008::IODIR, 0)) return;
       gpio_expander[i] = mcp23008;
     } else {
       gpio_expander[i] = new Pcf8574(hal, i2cAddress[i2c_address_set][i]);
@@ -157,16 +182,19 @@ void Knitter::_apiTxTrafficIndication() { _led_b->flash(LED_FLASH_DURATION); }
 void Knitter::_apiRequestReset() { reset(); }
 
 ErrorCode Knitter::_apiRequestInit(MachineType machine) {
-  if (_state == KnitterState::Init || _state == KnitterState::Operate) {
+  if (!_hasExpanders) return ErrorCode::NoExpanders;
+  if (machine > MachineType::Kh270) return ErrorCode::MessageInvalidArguments;
+  if (_state == KnitterState::Init || _state == KnitterState::Operate ||
+      _state == KnitterState::Ready || _state == KnitterState::Test) {
     _machine->setType(machine);
     _hall_left->config(_machine->getSensorConfig(MachineSide::Left));
     _hall_right->config(_machine->getSensorConfig(MachineSide::Right));
-    // Reset machine upon reception of a new reqInit while in Operate state
+    // Reset the job when reconnecting from an existing session
     // because there is no reqReset API call from ayab-desktop as of today
     // and there is no hardware reset when the serial is open on all platforms
     // e.g. UNO R4
-    if (_state == KnitterState::Operate) {
-      _resetFromOperate = true;
+    if (_state != KnitterState::Init) {
+      _keepMachine = true;
       reset();
     }
     return ErrorCode::Success;
@@ -179,7 +207,7 @@ ErrorCode Knitter::_apiRxSetConfig(uint8_t startNeedle, uint8_t stopNeedle,
                                    bool beeperEnabled) {
   _config.valid = false;
   if (_state == KnitterState::Ready) {
-    if ((startNeedle >= 0) && (stopNeedle < _machine->getNumberofNeedles()) &&
+    if ((stopNeedle < _machine->getNumberofNeedles()) &&
         (startNeedle < stopNeedle)) {
       _config = {.startNeedle = startNeedle,
                  .stopNeedle = stopNeedle,
@@ -195,22 +223,21 @@ ErrorCode Knitter::_apiRxSetConfig(uint8_t startNeedle, uint8_t stopNeedle,
 
 ErrorCode Knitter::_apiRxSetLine(uint8_t lineNumber, const uint8_t *pattern,
                                  uint8_t size, bool isLastLine) {
-  bool success = false;
-  if (_state == KnitterState::Operate) {
-    if (size != _machine->getNumberofNeedles() >> 3) {
-      return ErrorCode::MessageIncorrectLenght;
-    }
-    success =
-        _currentLine.setPattern(lineNumber, pattern, size, isLastLine);
-    if (success) {
-      _beeper->beep(BEEPER_NEXT_LINE);
-      return ErrorCode::Success;
-    } else {  // Request line again, TODO: Use a different error code
-      _apiRequestLine(_currentLine.getNextLineNumber(), ErrorCode::Success);
-      return ErrorCode::MessageInvalidArguments;
-    }
+  if (_state != KnitterState::Operate || !_currentLine.requested)
+    return ErrorCode::MachineInvalidState;
+  if (size != _machine->getNumberofNeedles() / 8)
+    return ErrorCode::MessageIncorrectLenght;
+  if (!_currentLine.setPattern(lineNumber, pattern, size, isLastLine))
+    return ErrorCode::MessageInvalidArguments;
+  _beeper->beep(BEEPER_NEXT_LINE);
+  return ErrorCode::Success;
+}
+
+void Knitter::_retryLine() {
+  if (_state == KnitterState::Operate && _currentLine.requested) {
+    _requestedAt = _hal->millis();
+    _apiRequestLine(_currentLine.getNextLineNumber(), ErrorCode::Success);
   }
-  return ErrorCode::MachineInvalidState;
 }
 
 void Knitter::_apiRxIndicateState() {
@@ -304,7 +331,7 @@ void Knitter::_runMachine() {
         _machine->solenoidMap(solenoidToSet);
 
         // Set solenoid according to current machine state
-        if (!_currentLine.finished) {
+        if (_state == KnitterState::Operate && !_currentLine.finished) {
           MachineSide machineSide = MachineSide::None;
           // Set solenoid
           if ((selectPosition >= _config.startNeedle) &&
@@ -331,4 +358,71 @@ void Knitter::_runMachine() {
       }
     }
   }
+}
+
+void Knitter::_reportSensors() {
+  char text[56];
+  snprintf(text, sizeof(text), "Hall %d %d, encoder %d %d %d\n",
+           _hal->analogRead(Shield::HallDetectors::EOL_L_PIN),
+           _hal->analogRead(Shield::HallDetectors::EOL_R_PIN),
+           _hal->digitalRead(Shield::Encoder::ENC_A_PIN),
+           _hal->digitalRead(Shield::Encoder::ENC_B_PIN),
+           _hal->digitalRead(Shield::Encoder::ENC_C_PIN));
+  _testResult(text);
+}
+
+ErrorCode Knitter::_testCommand(const uint8_t *data, size_t size) {
+  const auto cmd = static_cast<AYAB_API>(data[0]);
+  if (cmd == AYAB_API::requestTest) {
+    if (!_hasExpanders) return ErrorCode::NoExpanders;
+    if (size != 1 ||
+        (_state != KnitterState::Init && _state != KnitterState::Ready))
+      return ErrorCode::MachineInvalidState;
+    _state = KnitterState::Test;
+    _lastTest = _hal->millis();
+    _testIndex = 0;
+    _beeper->config(true);
+    return ErrorCode::Success;
+  }
+  if (_state != KnitterState::Test) return ErrorCode::MachineInvalidState;
+  switch (cmd) {
+    case AYAB_API::help:
+      _testResult(
+          "Read sensors, beep, set solenoids, auto read/test, stop or quit.\n");
+      break;
+    case AYAB_API::send:
+      _testResult("AYAB hardware test\n");
+      break;
+    case AYAB_API::readHall:
+    case AYAB_API::readEncoder:
+      _reportSensors();
+      break;
+    case AYAB_API::beep:
+      _beeper->beep(1);
+      break;
+    case AYAB_API::setSingle:
+      if (size != 3 || data[1] >= 16 || data[2] > 1)
+        return ErrorCode::MessageInvalidArguments;
+      _solenoids->set(data[1], data[2]);
+      break;
+    case AYAB_API::setAll:
+      if (size != 3) return ErrorCode::MessageIncorrectLenght;
+      _solenoids->set((uint16_t(data[1]) << 8) | data[2]);
+      break;
+    case AYAB_API::autoRead:
+      _autoRead = true;
+      break;
+    case AYAB_API::autoTest:
+      _autoTest = true;
+      break;
+    case AYAB_API::stop:
+    case AYAB_API::quit:
+      _autoTest = _autoRead = false;
+      _solenoids->reset();
+      if (cmd == AYAB_API::quit) reset();
+      break;
+    default:
+      return ErrorCode::MessageUnknown;
+  }
+  return ErrorCode::Success;
 }

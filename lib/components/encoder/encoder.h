@@ -16,14 +16,19 @@ class Encoder {
   // Define encoder position
   void setPosition(int16_t position);
   // Update internal variables/state machine
-  void schedule();
+  bool schedule();
+  bool overflowed();
 
  private:
   hardwareAbstraction::HalInterface *_hal;
   uint8_t _pin_v1, _pin_v2;
   uint8_t _pin_v1_previous_state;
-  int16_t _position, _isr_position;
-  bool _isr_doorbell;
+  int16_t _position;
+  // Single ISR producer and single loop consumer, with byte-sized indices.
+  static constexpr uint8_t capacity = 16;
+  volatile int8_t _steps[capacity];
+  volatile uint8_t _head = 0, _tail = 0;
+  volatile bool _overflow = false;
 };
 
 #endif

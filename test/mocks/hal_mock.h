@@ -16,8 +16,9 @@ class I2c_mock : public hardwareAbstraction::I2cInterface {
 public:
     MOCK_METHOD(bool, detect, (uint8_t device), (override));
     MOCK_METHOD(uint8_t, read, (uint8_t device, uint8_t address), (override));
-    MOCK_METHOD(void, write, (uint8_t device, uint8_t value), (override));
-    MOCK_METHOD(void, write,(uint8_t device, uint8_t address, uint8_t value), (override));
+    MOCK_METHOD(bool, write, (uint8_t device, uint8_t value), (override));
+    MOCK_METHOD(bool, write, (uint8_t device, uint8_t address, uint8_t value),
+                (override));
 };
 
 class Hal_mock : public hardwareAbstraction::HalInterface {

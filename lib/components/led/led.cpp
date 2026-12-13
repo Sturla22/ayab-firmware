@@ -50,8 +50,8 @@ void Led::blink(unsigned long timeOff, unsigned long timeOn) {
 void Led::flash(unsigned long timeOn) {
   _flashOn = timeOn;
   if (_mode == Mode::Flash) {
-    // extend flash time
-    _lasttime += timeOn;
+    // Restart the interval without moving the start time into the future.
+    _lasttime = _hal->millis();
   } else {
     _savedMode = _mode;
     _mode = Mode::Flash;

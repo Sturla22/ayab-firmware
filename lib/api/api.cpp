@@ -72,18 +72,29 @@ void API::rxMessageHandler(const uint8_t *buffer, size_t size) {
     case AYAB_API::confirmLine:
       // buffer[1] = linenumber, buffer[2] = color, buffer[3] = flags (.0=last
       // line) buffer[4:28] = line pattern, buffer[29] = crc8
-      if (size <= 30) {
+      if (size >= 5 && size <= 30) {
         _error = ErrorCode::MessageChecksum;
         if (crc8(buffer, size-1) == buffer[size-1]) {
           _error = _apiRxSetLine(buffer[1], buffer + 4, size - 5, (buffer[3] & 1) != 0);
         }
       }
+      if (_error != ErrorCode::Success) _retryLine();
       _apiRxIndicateState();
       break;
+
+    case AYAB_API::requestTest: {
+      _error = _testCommand(buffer, size);
+      uint8_t confirm[] = {(uint8_t)AYAB_API::confirmTest, (uint8_t)_error, 0};
+      confirm[2] = crc8(confirm, 2);
+      _hal->packetSerial->send(confirm, sizeof(confirm));
+      _apiTxTrafficIndication();
+      break;
+    }
 
     case AYAB_API::requestInfo:
       // No arguments nor CRC8
       if (size == 1) {
+        _error = ErrorCode::Success;
         _apiConfirmInfo();
       }
       _apiRxIndicateState();
@@ -126,7 +137,13 @@ void API::rxMessageHandler(const uint8_t *buffer, size_t size) {
       break;
 
     default:
-      _error = ErrorCode::MessageUnknown;
+      if (buffer[0] >= (uint8_t)AYAB_API::help &&
+          buffer[0] <= (uint8_t)AYAB_API::quit) {
+        _error = _testCommand(buffer, size);
+        if (_error == ErrorCode::Success) break;
+      } else {
+        _error = ErrorCode::MessageUnknown;
+      }
       _apiRxIndicateState();
       break;
   }
@@ -149,7 +166,9 @@ void API::_apiIndicateState(KnitterState state, uint16_t hallValueLeft,
                        (uint8_t)((hallValueRight >> 8) & 0xff),
                        (uint8_t)(hallValueRight & 0xff),
                        (uint8_t)carriageType,
-                       (uint8_t)(carriagePosition & 0xff),
+                       (uint8_t)(carriagePosition < 0     ? 0
+                                 : carriagePosition > 255 ? 255
+                                                          : carriagePosition),
                        (uint8_t)carriageDirection,
                        (uint8_t)hallActive,
                        (uint8_t)beltshift,
@@ -157,6 +176,14 @@ void API::_apiIndicateState(KnitterState state, uint16_t hallValueLeft,
   size_t size = sizeof(message);
   message[size - 1] = crc8(message, size - 1);
   _hal->packetSerial->send(message, size);
+  _apiTxTrafficIndication();
+}
+
+void API::_testResult(const char *text) {
+  uint8_t message[72] = {(uint8_t)AYAB_API::testResult};
+  const size_t n = strnlen(text, sizeof(message) - 1);
+  memcpy(message + 1, text, n);
+  _hal->packetSerial->send(message, n + 1);
   _apiTxTrafficIndication();
 }
 

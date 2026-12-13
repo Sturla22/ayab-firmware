@@ -16,8 +16,6 @@ Encoder::Encoder(hardwareAbstraction::HalInterface *hal, uint8_t pin_v1,
   _hal->pinMode(_pin_v2, INPUT);
 
   _position = 0;
-  _isr_doorbell = false;
-  _isr_position = 0;
 
   encoderInstance = this;
 
@@ -36,33 +34,38 @@ void Encoder::interruptHandler() {
 
   // Update state when V2 is high
   if (pin_v2_current_state == HIGH) {
-    _isr_doorbell = true;
-    if (pin_v1_current_state == HIGH) {
-      // Rising edge
-      _isr_position += 1;
+    const uint8_t next = (_head + 1) % capacity;
+    if (next == _tail) {
+      _overflow = true;
     } else {
-      // Falling edge
-      _isr_position -= 1;
+      _steps[_head] = pin_v1_current_state == HIGH ? 1 : -1;
+      _head = next;
     }
   }
 
   _pin_v1_previous_state = pin_v1_current_state;
 }
 
-void Encoder::setPosition(int16_t position) {
-  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
-    _isr_position = position;
-    _position = position;
-  }
-}
+// Calibration changes the origin, never the pending movements.
+void Encoder::setPosition(int16_t position) { _position = position; }
 
 int16_t Encoder::getPosition() { return _position; }
 
-void Encoder::schedule() {
-  if (_isr_doorbell) {
-    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
-      _isr_doorbell = false;
-      _position = _isr_position;
+bool Encoder::schedule() {
+  if (_tail == _head) return false;
+  _position += _steps[_tail];
+  _tail = (_tail + 1) % capacity;
+  return true;
+}
+
+bool Encoder::overflowed() {
+  bool lost;
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+    lost = _overflow;
+    if (lost) {
+      _tail = _head;
+      _overflow = false;
     }
   }
+  return lost;
 }
