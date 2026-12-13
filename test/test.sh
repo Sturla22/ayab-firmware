@@ -26,6 +26,8 @@ cd "$parent_path"
 
 mkdir -p build
 cd build
+# Propagate the CMake 4 compatibility floor to the nested GoogleTest build.
+export CMAKE_POLICY_VERSION_MINIMUM="${CMAKE_POLICY_VERSION_MINIMUM:-3.5}"
 cmake ..
 
 make_verbose=""
@@ -55,5 +57,5 @@ if [[ $sonar -eq 1 ]]; then
 else
   gcovr -r . $GCOVR_ARGS  --html-details -o ./test/build/coverage.html
 fi
-gcovr -r . $GCOVR_ARGS --branches
+gcovr -r . $GCOVR_ARGS --txt-metric branch
 gcovr -r . $GCOVR_ARGS # --fail-under-line 90 --fail-under-branch 90
