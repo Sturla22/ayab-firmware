@@ -524,8 +524,9 @@ TEST_F(KnitterTest, test_knit_lastLine_and_no_req) {
   uint8_t wanted_pixel =
       knitter->m_stopNeedle + END_OF_LINE_OFFSET_R[static_cast<uint8_t>(Machine_t::Kh910)] + 1;
   knitter->m_firstRun = false;
-  knitter->m_direction = Direction_t::Left;
-  knitter->m_position = wanted_pixel + knitter->getStartOffset(Direction_t::Right);
+  knitter->m_direction = Direction_t::Right;
+  knitter->m_position =
+      wanted_pixel + knitter->getStartOffset(Direction_t::Left);
   knitter->m_workedOnLine = true;
   knitter->m_lineRequested = false;
   knitter->m_lastLineFlag = true;
@@ -777,6 +778,65 @@ TEST_F(KnitterTest, lost_response_retries_same_line_until_accepted) {
   expected_dispatch_knit(false);
   ASSERT_TRUE(knitter->setNextLine(0));
   knitter->retryLine();
+  ASSERT_TRUE(Mock::VerifyAndClear(comMock));
+  ASSERT_TRUE(Mock::VerifyAndClear(beeperMock));
+  ASSERT_TRUE(Mock::VerifyAndClear(solenoidsMock));
+}
+
+TEST_F(KnitterTest, small_reversals_cannot_finish_either_traverse) {
+  EXPECT_CALL(*encodersMock, init);
+  get_to_ready(Machine_t::Kh930);
+  EXPECT_CALL(*beeperMock, ready);
+  ASSERT_EQ(knitter->startKnitting(0, 10, pattern, false), ErrorCode::success);
+  expected_dispatch_ready();
+  EXPECT_CALL(*solenoidsMock, setSolenoid).Times(AtLeast(1));
+  EXPECT_CALL(*beeperMock, finishedLine).Times(AtLeast(1));
+  auto move = [&](uint8_t position, Direction_t direction) {
+    expected_isr(position, direction, Direction_t::NoDirection);
+    expected_dispatch_knit(false);
+  };
+  EXPECT_CALL(*comMock, send_reqLine(0, _));
+  move(31, Direction_t::Right);
+  ASSERT_TRUE(knitter->setNextLine(0));
+  move(49, Direction_t::Right);
+  move(48, Direction_t::Left);
+  move(49, Direction_t::Right);
+  EXPECT_CALL(*comMock, send_reqLine(1, _));
+  move(70, Direction_t::Right);
+  ASSERT_TRUE(knitter->setNextLine(1));
+  move(23, Direction_t::Left);
+  move(24, Direction_t::Right);
+  move(23, Direction_t::Left);
+  EXPECT_CALL(*comMock, send_reqLine(2, _));
+  move(3, Direction_t::Left);
+  ASSERT_TRUE(knitter->setNextLine(2));
+  ASSERT_TRUE(Mock::VerifyAndClear(comMock));
+}
+
+TEST_F(KnitterTest, two_thousand_traverses_wrap_without_skips) {
+  get_to_knit(Machine_t::Kh930);
+  EXPECT_CALL(*beeperMock, finishedLine).Times(2049);
+  EXPECT_CALL(*solenoidsMock, setSolenoid).Times(AtLeast(1));
+  unsigned requests = 0;
+  EXPECT_CALL(*comMock, send_reqLine(_, ErrorCode::success))
+      .Times(2049)
+      .WillRepeatedly([&](uint8_t number, Err_t) {
+        EXPECT_EQ(number, static_cast<uint8_t>(requests++));
+      });
+  auto move = [&](uint8_t pos, Direction_t dir) {
+    expected_isr(pos, dir, Direction_t::NoDirection);
+    knitter->knit();
+    Mock::VerifyAndClearExpectations(encodersMock);
+  };
+  move(31, Direction_t::Right);
+  for (int row = 0; row < 2048; ++row) {
+    ASSERT_TRUE(knitter->setNextLine(static_cast<uint8_t>(row)));
+    const bool right = row % 2 == 0;
+    auto dir = right ? Direction_t::Right : Direction_t::Left;
+    move(120, dir);
+    move(right ? 254 : 3, dir);
+    ASSERT_EQ(requests, static_cast<unsigned>(row + 2));
+  }
   ASSERT_TRUE(Mock::VerifyAndClear(comMock));
   ASSERT_TRUE(Mock::VerifyAndClear(beeperMock));
   ASSERT_TRUE(Mock::VerifyAndClear(solenoidsMock));

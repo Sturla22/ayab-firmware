@@ -326,7 +326,7 @@ void Com::h_unrecognized() const {
 void Com::send_cnfInfo() const {
   // Max. length of suffix string: 16 bytes + \0
   // `payload` will be allocated on stack since length is compile-time constant
-  uint8_t payload[22];
+  uint8_t payload[22] = {};
   payload[0] = static_cast<uint8_t>(AYAB_API::cnfInfo);
   payload[1] = API_VERSION;
   payload[2] = FW_VERSION_MAJ;

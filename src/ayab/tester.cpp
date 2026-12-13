@@ -274,10 +274,13 @@ void Tester::readEOLsensors() {
     digitalWrite(EOL_PIN_R_DETECT, LOW);
     // If pins EOL_PIN_R_DETECT and EOL_PIN_R_L are shorted,
     // it means the lace signal is connected
-    snprintf(buf, BUFFER_LEN, " EOL_PIN_R_DETECT: %s", digitalRead(EOL_PIN_R_DETECT) ? "HIGH" : "LOW");
+    delayMicroseconds(10);
+    snprintf(buf, BUFFER_LEN, " EOL_R_L with D8 low: %s",
+             digitalRead(EOL_PIN_R_L) ? "HIGH" : "LOW");
     GlobalCom::sendMsg(AYAB_API::testRes, buf);
 
     pinMode(EOL_PIN_R_DETECT, INPUT);
+    delayMicroseconds(10);
     snprintf(buf, BUFFER_LEN, " EOL_R_L: %s", digitalRead(EOL_PIN_R_L) ? "HIGH" : "LOW");
     GlobalCom::sendMsg(AYAB_API::testRes, buf);
   } else {

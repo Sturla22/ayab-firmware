@@ -70,6 +70,14 @@ void Fsm::setState(OpState_t state) {
  * \brief Dispatch on machine state
  */
 void Fsm::dispatch() {
+  // A quit command can arrive during calibration or knitting too. Do not
+  // dispatch one more stale encoder sample or request a row after cancel.
+  if (m_nextState == OpState::wait_for_machine &&
+      m_currentState != m_nextState) {
+    GlobalKnitter::init();
+    GlobalSolenoids::setSolenoids(SOLENOIDS_BITMASK);
+    m_currentState = m_nextState;
+  }
   switch (m_currentState) {
   case OpState::wait_for_machine:
     state_wait_for_machine();
@@ -143,10 +151,6 @@ void Fsm::state_knit() const {
 void Fsm::state_test() const {
   GlobalKnitter::encodePosition();
   GlobalTester::loop();
-  if (m_nextState != OpState::test) {
-    // quit test
-    GlobalKnitter::init();
-  }
 }
 
 /*!

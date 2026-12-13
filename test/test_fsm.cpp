@@ -274,7 +274,9 @@ TEST_F(FsmTest, test_dispatch_test) {
   // now quit test
   fsm->setState(OpState::wait_for_machine);
   expect_knitter_init();
-  expected_dispatch_test();
+  EXPECT_CALL(*solenoidsMock, setSolenoids(SOLENOIDS_BITMASK));
+  EXPECT_CALL(*arduinoMock, digitalWrite(LED_PIN_A, LOW));
+  expected_dispatch();
   ASSERT_TRUE(fsm->getState() == OpState::wait_for_machine);
 
   // test expectations without destroying instance
@@ -342,4 +344,19 @@ TEST_F(FsmTest, test_dispatch_default) {
   // now in default state
   EXPECT_CALL(*arduinoMock, digitalWrite).Times(0);
   expected_dispatch();
+}
+
+TEST_F(FsmTest, quit_mid_knit_clears_selection_without_a_new_request) {
+  fsm->setState(OpState::knit);
+  expected_dispatch_wait_for_machine();
+  ASSERT_EQ(fsm->getState(), OpState::knit);
+  fsm->setState(OpState::wait_for_machine);
+  expect_knitter_init();
+  EXPECT_CALL(*solenoidsMock, setSolenoids(SOLENOIDS_BITMASK));
+  EXPECT_CALL(*comMock, send_reqLine).Times(0);
+  EXPECT_CALL(*arduinoMock, digitalWrite(LED_PIN_A, LOW));
+  expected_dispatch();
+  ASSERT_EQ(fsm->getState(), OpState::wait_for_machine);
+  ASSERT_TRUE(Mock::VerifyAndClear(solenoidsMock));
+  ASSERT_TRUE(Mock::VerifyAndClear(comMock));
 }

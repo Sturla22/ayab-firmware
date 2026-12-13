@@ -77,6 +77,7 @@ void Knitter::init() {
   m_sOldPosition = 0U;
   m_firstRun = true;
   m_workedOnLine = false;
+  m_lineDirection = Direction_t::NoDirection;
   m_lastHall = Direction_t::NoDirection;
   m_encoderChanged = false;
   m_direction = Direction_t::NoDirection;
@@ -191,6 +192,7 @@ Err_t Knitter::startKnitting(uint8_t startNeedle,
 
   m_firstRun = true;
   m_workedOnLine = false;
+  m_lineDirection = m_direction;
   m_lastHall = Direction_t::NoDirection;
   m_sOldPosition = 0U;
   // reset variables to start conditions
@@ -318,16 +320,23 @@ void Knitter::knit() {
   }
   GlobalSolenoids::setSolenoid(m_solenoidToSet, pixelValue);
 
-  if ((m_pixelToSet >= m_startNeedle) && (m_pixelToSet <= m_stopNeedle)) {
+  // A reversal changes the selector offset by up to 26 needles. Only
+  // movement in the expected traverse may arm or finish that line.
+  if (m_direction != m_lineDirection) {
+    return;
+  }
+  if (m_pixelToSet >= m_startNeedle && m_pixelToSet <= m_stopNeedle) {
     m_workedOnLine = true;
   }
 
-  if (((m_pixelToSet < m_startNeedle - END_OF_LINE_OFFSET_L[static_cast<uint8_t>(m_machineType)]) ||
-       (m_pixelToSet > m_stopNeedle + END_OF_LINE_OFFSET_R[static_cast<uint8_t>(m_machineType)])) &&
-      m_workedOnLine) {
-    // outside of the active needles and
-    // already worked on the current line -> finished the line
+  const auto machine = static_cast<uint8_t>(m_machineType);
+  const bool right = m_lineDirection == Direction_t::Right;
+  const bool cleared =
+      right ? m_pixelToSet > m_stopNeedle + END_OF_LINE_OFFSET_R[machine]
+            : m_pixelToSet < m_startNeedle - END_OF_LINE_OFFSET_L[machine];
+  if (m_workedOnLine && cleared) {
     m_workedOnLine = false;
+    m_lineDirection = right ? Direction_t::Left : Direction_t::Right;
 
     if (!m_lineRequested && !m_lastLineFlag) {
       // request new line from host
