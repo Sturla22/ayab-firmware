@@ -377,6 +377,52 @@ TEST_F(ComTest, rejected_rows_preserve_active_pattern) {
   ASSERT_TRUE(Mock::VerifyAndClear(knitterMock));
 }
 
+TEST_F(ComTest, compact_rows_check_negotiation_bounds_crc_and_sequence) {
+  uint8_t *active = nullptr;
+  EXPECT_CALL(*knitterMock, getMachineType())
+      .WillRepeatedly(Return(Machine_t::Kh270));
+  EXPECT_CALL(*knitterMock, startKnitting(_, _, _, _))
+      .Times(2)
+      .WillRepeatedly(::testing::DoAll(::testing::SaveArg<2>(&active),
+                                       Return(ErrorCode::success)));
+  uint8_t start[] = {1, 0, 10, 0x80, 0xe4};
+  expected_write_onPacketReceived(start, sizeof(start), true);
+  ASSERT_NE(active, nullptr);
+  uint8_t edge[] = {0x43, 0, 3, 26, 0xc0, 0x82};
+  EXPECT_CALL(*knitterMock, setNextLine(0)).WillOnce(Return(true));
+  com->onPacketReceived(edge, sizeof(edge));
+  EXPECT_EQ(active[13], 0x3f);
+  EXPECT_EQ(active[12], 0xff);
+
+  uint8_t outside[] = {0x43, 0, 3, 28, 0xc0, 0x28};
+  uint8_t overflow[] = {0x43, 0, 3, 26, 0xc0, 0xff, 0x05};
+  uint8_t blank[] = {0x43, 1, 0, 1, 0x9d};
+  EXPECT_CALL(*knitterMock, retryLine()).Times(4);
+  EXPECT_CALL(*knitterMock, setNextLine(1))
+      .WillOnce(Return(false))
+      .WillOnce(Return(true));
+  EXPECT_CALL(*knitterMock, setLastLine()).Times(1);
+  com->onPacketReceived(outside, sizeof(outside));
+  com->onPacketReceived(overflow, sizeof(overflow));
+  com->onPacketReceived(blank, 4);
+  blank[4] ^= 1;
+  com->onPacketReceived(blank, sizeof(blank));
+  blank[4] ^= 1;
+  com->onPacketReceived(blank, sizeof(blank));
+  EXPECT_EQ(active[13], 0x3f);
+  com->onPacketReceived(blank, sizeof(blank));
+  for (size_t i = 0; i < 14; i++) {
+    EXPECT_EQ(active[i], 0xff);
+  }
+
+  uint8_t legacy[] = {1, 0, 10, 1, 0x36};
+  expected_write_onPacketReceived(legacy, sizeof(legacy), true);
+  EXPECT_CALL(*knitterMock, retryLine());
+  com->onPacketReceived(edge, sizeof(edge));
+  EXPECT_EQ(active[13], 0xff);
+  ASSERT_TRUE(Mock::VerifyAndClear(knitterMock));
+}
+
 TEST_F(ComTest, test_debug) {
   uint8_t buffer[] = {static_cast<uint8_t>(AYAB_API::debug)};
   com->onPacketReceived(buffer, sizeof(buffer));

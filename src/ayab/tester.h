@@ -108,13 +108,14 @@ public:
 #endif
 
 private:
+  void report(const char *format, ...);
   void setUp();
   void beep() const;
   void readEOLsensors();
-  void readEncoders() const;
+  void readEncoders();
   void autoRead();
-  void autoTestEven() const;
-  void autoTestOdd() const;
+  void autoTestEven();
+  void autoTestOdd();
   void handleTimerEvent();
 
   Machine_t m_machineType = Machine_t::NoMachine;

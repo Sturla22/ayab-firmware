@@ -51,6 +51,7 @@ enum class AYAB_API : unsigned char {
   cnfStart = 0xC1,
   reqLine = 0x82,
   cnfLine = 0x42,
+  cnfLineSpan = 0x43,
   reqInfo = 0x03,
   cnfInfo = 0xC3,
   reqTest = 0x04,
@@ -75,6 +76,7 @@ enum class AYAB_API : unsigned char {
 using AYAB_API_t = enum AYAB_API;
 
 // API constants
+constexpr uint8_t COMPACT_LINES = 0x80;
 constexpr uint8_t INDSTATE_LEN = 10U;
 constexpr uint8_t REQLINE_LEN = 3U;
 
@@ -134,6 +136,7 @@ public:
 
 private:
   PacketSerial_<SLIP, SLIP::END, MAX_MSG_BUFFER_LEN> m_packetSerial;
+  bool compactLines = false;
   uint8_t lineBuffer[MAX_LINE_BUFFER_LEN] = {0};
   uint8_t msgBuffer[MAX_MSG_BUFFER_LEN] = {0};
 

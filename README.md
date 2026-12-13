@@ -20,6 +20,12 @@ This is the firmware for the Arduino-based hardware that is part of the AYAB pro
 
 In [ayab-desktop](https://github.com/AllYarnsAreBeautiful/ayab-desktop): go to Tools \> Load AYAB Firmware.
 
+## Optional compact lines on this fork
+
+A host can set bit 7 of the API 6 start flags. Only the successful reply `C1 00 80 74` (including CRC-8) enables compact lines for that job. Ordinary starts and error replies retain their two-byte responses. Full `42` lines always work.
+
+The new `43` packet contains the line number, yarn number, flags, a contiguous span of mask bytes and the usual CRC-8. Bit zero of the flags still signals the last pass. Bits 1–7 give the span's starting byte in the 25-byte or 14-byte mask. Omitted bytes are zero before inversion. A blank can have no mask bytes. Each reply describes the entire selection independently, so a dropped packet needs no resynchronization beyond the existing line retry.
+
 ## Development Environment
 
 ### Compiling the firmware

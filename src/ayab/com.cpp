@@ -133,6 +133,7 @@ void Com::onPacketReceived(const uint8_t *buffer, size_t size) {
     h_reqStart(buffer, size);
     break;
 
+  case static_cast<uint8_t>(AYAB_API::cnfLineSpan):
   case static_cast<uint8_t>(AYAB_API::cnfLine):
     h_cnfLine(buffer, size);
     break;
@@ -254,6 +255,7 @@ void Com::h_reqStart(const uint8_t *buffer, size_t size) {
       GlobalKnitter::startKnitting(startNeedle, stopNeedle,
                                    lineBuffer, continuousReportingEnabled);
   if (error == ErrorCode::success) {
+    compactLines = (buffer[3] & COMPACT_LINES) != 0;
     memset(lineBuffer, 0xFF, MAX_LINE_BUFFER_LEN);
   }
   send_cnfStart(error);
@@ -270,7 +272,18 @@ void Com::h_cnfLine(const uint8_t *buffer, size_t size) {
     return;
   }
   const size_t length = LINE_BUFFER_LEN[machine];
-  if (size != length + 5 || buffer[size - 1] != CRC8(buffer, size - 1)) {
+  if (size < 5 || size > length + 5 ||
+      buffer[size - 1] != CRC8(buffer, size - 1)) {
+    GlobalKnitter::retryLine();
+    return;
+  }
+  // Spans are self-contained. Bit zero still means last line, the
+  // remaining bits give the offset in bytes, not needles.
+  const bool span = buffer[0] == static_cast<uint8_t>(AYAB_API::cnfLineSpan);
+  const size_t offset = span ? buffer[3] >> 1 : 0;
+  const size_t count = size - 5;
+  if ((span && (!compactLines || offset + count > length)) ||
+      (!span && count != length)) {
     GlobalKnitter::retryLine();
     return;
   }
@@ -279,8 +292,11 @@ void Com::h_cnfLine(const uint8_t *buffer, size_t size) {
   if (!GlobalKnitter::setNextLine(buffer[1])) {
     return;
   }
-  for (size_t i = 0; i < length; ++i) {
-    lineBuffer[i] = ~buffer[i + 4];
+  if (span) {
+    memset(lineBuffer, 0xFF, length);
+  }
+  for (size_t i = 0; i < count; ++i) {
+    lineBuffer[offset + i] = ~buffer[i + 4];
   }
   if (bitRead(buffer[3], 0U)) {
     GlobalKnitter::setLastLine();
@@ -355,10 +371,14 @@ void Com::send_cnfInit(Err_t error) const {
  */
 void Com::send_cnfStart(Err_t error) const {
   // `payload` will be allocated on stack since length is compile-time constant
-  uint8_t payload[2];
-  payload[0] = static_cast<uint8_t>(AYAB_API::cnfStart);
-  payload[1] = static_cast<uint8_t>(error);
-  send(payload, 2);
+  uint8_t payload[4] = {static_cast<uint8_t>(AYAB_API::cnfStart),
+                        static_cast<uint8_t>(error), COMPACT_LINES, 0};
+  if (compactLines && error == ErrorCode::success) {
+    payload[3] = CRC8(payload, 3);
+    send(payload, 4);
+  } else {
+    send(payload, 2);
+  }
 }
 
 /*!
