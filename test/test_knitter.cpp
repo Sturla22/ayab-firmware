@@ -21,6 +21,7 @@
  *    http://ayab-knitting.com
  */
 
+#include <algorithm>
 #include <gtest/gtest.h>
 
 #include <board.h>
@@ -841,3 +842,66 @@ TEST_F(KnitterTest, two_thousand_traverses_wrap_without_skips) {
   ASSERT_TRUE(Mock::VerifyAndClear(beeperMock));
   ASSERT_TRUE(Mock::VerifyAndClear(solenoidsMock));
 }
+
+class FamilyRecoveryTest : public KnitterTest,
+                           public ::testing::WithParamInterface<Machine_t> {};
+
+TEST_P(FamilyRecoveryTest,
+       right_restart_selects_both_edges_and_changes_direction) {
+  const Machine_t machine = GetParam();
+  const bool bulky = machine == Machine_t::Kh270;
+  const uint8_t last = bulky ? 111 : 199;
+  EXPECT_CALL(*encodersMock, init(machine));
+  expected_init_machine(machine);
+  expected_isr(bulky ? 136 : 224, Direction_t::Left, Direction_t::Right);
+  expected_get_ready();
+
+  // The desktop rebases a recovered pattern to line zero on the wire.
+  // Active-low, with just the first and last needles selected.
+  std::fill_n(pattern, sizeof(pattern), 0xff);
+  pattern[0] = 0xfe;
+  pattern[last / 8] = 0x7f;
+  EXPECT_EQ(knitter->startKnitting(0, last + 1, pattern, false),
+            ErrorCode::needle_value_invalid);
+  EXPECT_CALL(*beeperMock, ready);
+  ASSERT_EQ(knitter->startKnitting(0, last, pattern, false),
+            ErrorCode::success);
+  expected_dispatch_ready();
+
+  auto move = [&](uint8_t position, Direction_t direction) {
+    expected_isr(position, direction, Direction_t::NoDirection);
+    expected_dispatch_knit(false);
+    ASSERT_TRUE(Mock::VerifyAndClearExpectations(solenoidsMock));
+  };
+  EXPECT_CALL(*beeperMock, finishedLine).Times(3);
+  EXPECT_CALL(*comMock, send_reqLine(0, ErrorCode::success));
+  EXPECT_CALL(*solenoidsMock, setSolenoid(_, true));
+  move(bulky ? 136 : 224, Direction_t::Left);
+  ASSERT_TRUE(knitter->setNextLine(0));
+
+  // Fixed reference positions and physical bit numbers, independent of
+  // the firmware offset tables. KH-270 outputs occupy bits 3 through 14.
+  EXPECT_CALL(*solenoidsMock, setSolenoid(bulky ? 4 : 7, false));
+  move(bulky ? 133 : 215, Direction_t::Left);
+  EXPECT_CALL(*solenoidsMock, setSolenoid(bulky ? 13 : 0, false));
+  move(bulky ? 22 : 16, Direction_t::Left);
+  EXPECT_CALL(*comMock, send_reqLine(1, ErrorCode::success));
+  EXPECT_CALL(*solenoidsMock, setSolenoid(_, true));
+  move(bulky ? 15 : 3, Direction_t::Left);
+  ASSERT_TRUE(knitter->setNextLine(1));
+
+  EXPECT_CALL(*solenoidsMock, setSolenoid(bulky ? 7 : 0, false));
+  move(bulky ? 34 : 42, Direction_t::Right);
+  EXPECT_CALL(*solenoidsMock, setSolenoid(bulky ? 10 : 7, false));
+  move(bulky ? 145 : 241, Direction_t::Right);
+  EXPECT_CALL(*comMock, send_reqLine(2, ErrorCode::success));
+  EXPECT_CALL(*solenoidsMock, setSolenoid(_, true));
+  move(bulky ? 152 : 254, Direction_t::Right);
+  ASSERT_TRUE(Mock::VerifyAndClear(comMock));
+  ASSERT_TRUE(Mock::VerifyAndClear(beeperMock));
+  ASSERT_TRUE(Mock::VerifyAndClear(encodersMock));
+}
+
+INSTANTIATE_TEST_SUITE_P(Machines, FamilyRecoveryTest,
+                         ::testing::Values(Machine_t::Kh910, Machine_t::Kh930,
+                                           Machine_t::Kh270));
